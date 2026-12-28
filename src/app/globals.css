@@ -1,0 +1,299 @@
+@import "tailwindcss";
+
+:root {
+  /* Luminous Deep Emerald Palette — "Hijau Tua tapi Cerah" */
+  --canvas: #F2F7F1;
+  --canvas-deep: #E3EFE4;
+  --forest: #0D5E3A;
+  --forest-deep: #094A2D;
+  --forest-mid: #158051;
+  --botanical: #6ED31A;
+  --botanical-dark: #54AD0D;
+  --sage: #158051;
+  --sage-soft: #CCE2D2;
+  --sage-pale: #E3F1E8;
+  --cream: #F2F7F1;
+  --cream-warm: #E3EFE4;
+  --earth: #7B5638;
+  --earth-soft: #C8A98B;
+  --ink: #0B2E20;
+  --ink-muted: #3E594D;
+  --border-natural: #CFE0D2;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-newsreader), "Newsreader", Georgia, Cambria, serif;
+  --color-canvas: var(--canvas);
+  --color-forest: var(--forest);
+  --color-forest-deep: var(--forest-deep);
+  --color-forest-mid: var(--forest-mid);
+  --color-botanical: var(--botanical);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-sage-pale: var(--sage-pale);
+  --color-cream: var(--cream);
+  --color-cream-warm: var(--cream-warm);
+  --color-earth: var(--earth);
+  --color-earth-soft: var(--earth-soft);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  background-color: var(--canvas);
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--botanical);
+  color: #094A2D;
+}
+
+/* ============================================================
+   NON-CLICHÉ EDITORIAL SCROLL CHOREOGRAPHY
+   ============================================================ */
+
+.reveal-fade-up {
+  opacity: 0;
+  transform: translate3d(0, 38px, 0);
+  transition: opacity 780ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 920ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.reveal-fade-up.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-fade-in {
+  opacity: 0;
+  transition: opacity 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-fade-in.is-visible {
+  opacity: 1;
+}
+
+/* Botanical Aperture Clip-Path Iris Reveal */
+.reveal-image,
+.reveal-aperture {
+  opacity: 0;
+  transform: scale(1.065);
+  clip-path: inset(13% 5% 13% 5% round 46px);
+  transition: opacity 860ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 1250ms cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 1050ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform, clip-path;
+}
+.reveal-image.is-visible,
+.reveal-aperture.is-visible {
+  opacity: 1;
+  transform: scale(1);
+  clip-path: inset(0% 0% 0% 0% round 28px);
+}
+
+/* Typographic Curtain Slit Reveal */
+.reveal-curtain {
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.reveal-curtain > * {
+  opacity: 0;
+  transform: translate3d(0, 108%, 0) skewY(2deg);
+  transition: opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 960ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+.reveal-curtain.is-visible > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) skewY(0deg);
+}
+
+/* Organic Arc-Card Diagonal Settle */
+.reveal-arc-card {
+  opacity: 0;
+  transform: translate3d(0, 52px, 0) rotate(1.6deg) scale(0.955);
+  transform-origin: left bottom;
+  transition: opacity 780ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 980ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+.reveal-arc-card.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+}
+
+.reveal-slide-left {
+  opacity: 0;
+  transform: translate3d(-44px, 0, 0);
+  transition: opacity 820ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 920ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-slide-left.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-slide-right {
+  opacity: 0;
+  transform: translate3d(44px, 0, 0);
+  transition: opacity 820ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 920ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reveal-slide-right.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Harvard-Style Full-Screen Menu Overlay Choreography */
+@keyframes overlayClipIn {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0% 0);
+  }
+}
+.animate-harvard-overlay {
+  animation: overlayClipIn 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes menuLinkRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.animate-menu-item {
+  opacity: 0;
+  animation: menuLinkRise 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Sub-panel fade in overlay */
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.animate-panel-reveal {
+  animation: panelReveal 340ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-dropdown {
+  animation: dropdownIn 230ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes portalFade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.animate-portal-fade {
+  animation: portalFade 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes heroSlowZoom {
+  0% { transform: scale(1.07); }
+  100% { transform: scale(1); }
+}
+.animate-hero-zoom {
+  animation: heroSlowZoom 16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.hero-motion-paused {
+  animation-play-state: paused !important;
+}
+
+.scroll-progress-bar {
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.wur-arrow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 220ms ease,
+    color 220ms ease;
+}
+.group:hover .wur-arrow-btn {
+  transform: translateX(4px);
+}
+
+/* Downward Odometer Vertical Digit Reel */
+.odometer-reel {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.08;
+  height: 1.08em;
+  width: 0.63em;
+  vertical-align: bottom;
+}
+.odometer-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  will-change: transform;
+}
+.odometer-cell {
+  height: 1.08em;
+  line-height: 1.08;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-fade-up,
+  .reveal-fade-in,
+  .reveal-image,
+  .reveal-aperture,
+  .reveal-curtain > *,
+  .reveal-arc-card,
+  .reveal-slide-left,
+  .reveal-slide-right,
+  .animate-hero-zoom,
+  .animate-menu-item,
+  .animate-panel-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
