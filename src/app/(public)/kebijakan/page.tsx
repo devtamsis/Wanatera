@@ -14,9 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function KebijakanPage() {
-  const lang = await getLocale();
+  const [lang, policies] = await Promise.all([getLocale(), getPolicies(true)]);
   const isEn = lang === "en";
-  const policies = getPolicies(true);
 
   return (
     <div className="bg-[#F2F7F1] min-h-screen">

@@ -4,7 +4,7 @@ import { OverviewClient } from "@/components/admin/OverviewClient";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminOverviewPage() {
-  const data = getDashboardOverview();
+export default async function AdminOverviewPage() {
+  const data = await getDashboardOverview();
   return <OverviewClient data={data} />;
 }

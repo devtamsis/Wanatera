@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet } from "@/lib/db";
 
 export async function GET(req: Request) {
   const auth = await requireAdminApi(["super_admin", "editor", "viewer"]);
@@ -27,15 +27,10 @@ export async function GET(req: Request) {
   }
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-  const db = getDb();
-  const items = db
-    .prepare(`SELECT * FROM messages ${where} ORDER BY id DESC`)
-    .all(...params);
-  const unreadCount = (
-    db.prepare("SELECT COUNT(*) as count FROM messages WHERE is_read = 0").get() as {
-      count: number;
-    }
-  ).count;
+  const [items, unreadRow] = await Promise.all([
+    dbAll(`SELECT * FROM messages ${where} ORDER BY id DESC`, params),
+    dbGet<{ count: number | string }>("SELECT COUNT(*) as count FROM messages WHERE is_read = 0"),
+  ]);
 
-  return NextResponse.json({ items, unreadCount });
+  return NextResponse.json({ items, unreadCount: Number(unreadRow?.count ?? 0) });
 }

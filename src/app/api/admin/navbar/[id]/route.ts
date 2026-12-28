@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 
 export async function DELETE(
   _req: Request,
@@ -15,15 +15,12 @@ export async function DELETE(
     return NextResponse.json({ error: "ID menu tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT label FROM nav_items WHERE id = ?").get(id) as
-    | { label: string }
-    | undefined;
+  const row = await dbGet<{ label: string }>("SELECT label FROM nav_items WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Menu tidak ditemukan." }, { status: 404 });
   }
-  db.prepare("DELETE FROM nav_items WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM nav_items WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Navbar",

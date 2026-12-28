@@ -33,13 +33,19 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const lang = await getLocale();
+  const [lang, rawHome, rawStats, rawPrograms, docs, rawArticles] = await Promise.all([
+    getLocale(),
+    getHomeContent(),
+    getStatistics(),
+    getPrograms(true),
+    getDocumentation(),
+    getArticles(true, 4),
+  ]);
   const isEn = lang === "en";
-  const home = localizeHomeContent(getHomeContent(), lang);
-  const stats = localizeStats(getStatistics(), lang);
-  const programs = getPrograms(true).map((p) => localizeProgram(p, lang));
-  const docs = getDocumentation();
-  const articles = getArticles(true, 4).map((a) => localizeArticle(a, lang));
+  const home = localizeHomeContent(rawHome, lang);
+  const stats = localizeStats(rawStats, lang);
+  const programs = rawPrograms.map((p) => localizeProgram(p, lang));
+  const articles = rawArticles.map((a) => localizeArticle(a, lang));
 
   const featuredArticle = articles[0];
   const secondaryArticles = articles.slice(1, 4);

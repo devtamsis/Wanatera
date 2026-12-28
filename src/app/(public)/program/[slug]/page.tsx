@@ -17,7 +17,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const program = getProgramBySlug(slug, true);
+  const program = await getProgramBySlug(slug, true);
   if (!program) return { title: "Program Tidak Ditemukan" };
   return {
     title: program.title,
@@ -36,13 +36,16 @@ export default async function ProgramDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const lang = await getLocale();
+  const [lang, rawProgram, allPrograms] = await Promise.all([
+    getLocale(),
+    getProgramBySlug(slug, true),
+    getPrograms(true),
+  ]);
   const isEn = lang === "en";
-  const rawProgram = getProgramBySlug(slug, true);
   if (!rawProgram) notFound();
   const program = localizeProgram(rawProgram, lang);
 
-  const others = getPrograms(true)
+  const others = allPrograms
     .filter((p) => p.id !== program.id)
     .slice(0, 3)
     .map((p) => localizeProgram(p, lang));

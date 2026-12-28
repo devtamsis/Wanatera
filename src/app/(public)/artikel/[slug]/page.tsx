@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, User } from "lucide-react";
 import { getArticleBySlug, getArticles } from "@/lib/content";
-import { getDb } from "@/lib/db";
+import { dbRun } from "@/lib/db";
 import { getLocale } from "@/lib/i18n-server";
 import { formatLocalizedDate, localizeArticle } from "@/lib/i18n";
 
@@ -16,7 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = getArticleBySlug(slug, true);
+  const article = await getArticleBySlug(slug, true);
   if (!article) return { title: "Artikel Tidak Ditemukan" };
   return {
     title: article.title,
@@ -36,21 +36,22 @@ export default async function ArtikelDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const lang = await getLocale();
+  const [lang, rawArticle, latestArticles] = await Promise.all([
+    getLocale(),
+    getArticleBySlug(slug, true),
+    getArticles(true, 4),
+  ]);
   const isEn = lang === "en";
-  const rawArticle = getArticleBySlug(slug, true);
   if (!rawArticle) notFound();
   const article = localizeArticle(rawArticle, lang);
 
   try {
-    getDb()
-      .prepare("UPDATE articles SET views = views + 1 WHERE id = ?")
-      .run(article.id);
+    await dbRun("UPDATE articles SET views = views + 1 WHERE id = ?", [article.id]);
   } catch {
     // non-fatal
   }
 
-  const related = getArticles(true, 4)
+  const related = latestArticles
     .filter((a) => a.id !== article.id)
     .slice(0, 3)
     .map((a) => localizeArticle(a, lang));

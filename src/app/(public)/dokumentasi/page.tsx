@@ -14,9 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function DokumentasiPage() {
-  const lang = await getLocale();
+  const [lang, docs] = await Promise.all([getLocale(), getDocumentation()]);
   const isEn = lang === "en";
-  const docs = getDocumentation();
 
   return (
     <div className="bg-[#F2F7F1] min-h-screen">

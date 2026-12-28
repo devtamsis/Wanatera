@@ -1,11 +1,19 @@
 import crypto from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
 import type {
   AboutPageContent,
   ContactSettings,
   HomeSectionContent,
   SiteSettings,
 } from "./types";
+
+export interface SeedDbExecutor {
+  all: <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>;
+  get: <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T | undefined>;
+  run: (
+    sql: string,
+    params?: unknown[]
+  ) => Promise<{ changes: number; lastInsertRowid: number }>;
+}
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   site_name: "Yayasan Wanatani Sejahtera Indonesia",
@@ -338,22 +346,25 @@ export const OFFICIAL_TEAM = [
   ],
 ];
 
-export function seedDatabaseIfNeeded(
-  db: DatabaseSync,
+async function getCount(db: SeedDbExecutor, table: string): Promise<number> {
+  const row = await db.get<{ count: number | string }>(`SELECT COUNT(*) as count FROM ${table}`);
+  return Number(row?.count ?? 0);
+}
+
+export async function seedDatabaseIfNeeded(
+  db: SeedDbExecutor,
   hashPassword: (pw: string) => string
-) {
-  const adminCountRow = db
-    .prepare("SELECT COUNT(*) as count FROM admins")
-    .get() as { count: number };
-  if (adminCountRow.count === 0) {
+): Promise<void> {
+  if ((await getCount(db, "admins")) === 0) {
     const username = process.env.ADMIN_USERNAME || "Wanatera";
     const email = (process.env.ADMIN_EMAIL || "team@wanatera.org").toLowerCase();
     const envPassword = process.env.ADMIN_PASSWORD;
     const password = envPassword || crypto.randomBytes(18).toString("base64url");
-    db.prepare(
+    await db.run(
       `INSERT INTO admins (name, email, password_hash, role, is_active)
-       VALUES (?, ?, ?, 'super_admin', 1)`
-    ).run(username, email, hashPassword(password));
+       VALUES (?, ?, ?, 'super_admin', 1)`,
+      [username, email, hashPassword(password)]
+    );
     if (!envPassword) {
       console.warn(
         `[WANATERA] Initial admin created (${username} / ${email}). Set ADMIN_PASSWORD in .env for predictable credentials. Generated password: ${password}`
@@ -361,107 +372,128 @@ export function seedDatabaseIfNeeded(
     }
   }
 
-  const settingsCount = db
-    .prepare("SELECT COUNT(*) as count FROM site_settings")
-    .get() as { count: number };
-  if (settingsCount.count === 0) {
-    const insertSetting = db.prepare(
-      "INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)"
-    );
-    insertSetting.run("site", JSON.stringify(DEFAULT_SITE_SETTINGS));
-    insertSetting.run("home", JSON.stringify(DEFAULT_HOME_CONTENT));
-    insertSetting.run("about", JSON.stringify(DEFAULT_ABOUT_CONTENT));
-    insertSetting.run("contact", JSON.stringify(DEFAULT_CONTACT_SETTINGS));
-  }
-
-  const navCount = db.prepare("SELECT COUNT(*) as count FROM nav_items").get() as {
-    count: number;
-  };
-  if (navCount.count === 0) {
-    const insertNav = db.prepare(
-      `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
-       VALUES (?, ?, ?, ?, 1, ?)`
-    );
-    insertNav.run("BERANDA", "/", null, 1, 0);
-    insertNav.run("TENTANG", "/tentang", null, 2, 0);
-    insertNav.run("PROGRAM", "/program", null, 3, 0);
-    insertNav.run("KEBIJAKAN", "/kebijakan", null, 4, 0);
-    const forYouResult = insertNav.run("FOR YOU!", "#", null, 5, 1);
-    const forYouId = Number(forYouResult.lastInsertRowid);
-
-    insertNav.run("Dokumentasi", "/dokumentasi", forYouId, 1, 0);
-    insertNav.run("Kontak", "/kontak", forYouId, 2, 0);
-    insertNav.run("Sosial Media", "/sosial-media", forYouId, 3, 0);
-    insertNav.run("Customer Service", "/customer-service", forYouId, 4, 0);
-  }
-
-  const statsCount = db.prepare("SELECT COUNT(*) as count FROM statistics").get() as {
-    count: number;
-  };
-  if (statsCount.count === 0) {
-    const insertStat = db.prepare(
-      `INSERT INTO statistics (key, label, value, start_value, suffix, description, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    );
-    insertStat.run(
-      "farmers",
-      "Petani yang Dijangkau",
-      500,
-      1,
-      "+",
-      "Petani kecil dan anggota kelompok tani dalam jaringan edukasi agroforestri.",
-      1
-    );
-    insertStat.run(
-      "regions",
-      "Wilayah Pendampingan",
-      10,
-      0,
-      "+",
-      "Desa dan lanskap prioritas penyangga hutan yang didampingi secara bertahap.",
-      2
-    );
-    insertStat.run(
-      "programs",
-      "Program dan Kegiatan",
-      25,
-      0,
-      "+",
-      "Inisiatif agroforestri, konservasi, pelatihan, dan penguatan ekonomi komunitas.",
-      3
-    );
-    insertStat.run(
-      "trees",
-      "Pohon yang Didukung untuk Ditanam",
-      1000,
-      0,
-      "+",
-      "Bibit pohon asli dan tanaman penaung produktif untuk pemulihan ekosistem.",
-      4
-    );
-  }
-
-  const programCount = db.prepare("SELECT COUNT(*) as count FROM programs").get() as {
-    count: number;
-  };
-  if (programCount.count === 0) {
-    const insertProgram = db.prepare(
-      `INSERT INTO programs (slug, number_label, title, category, summary, content, location, impact_points, image_url, is_featured, is_active, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)`
-    );
-    for (const p of OFFICIAL_PROGRAMS) {
-      insertProgram.run(...p);
+  if ((await getCount(db, "site_settings")) === 0) {
+    const now = new Date().toISOString();
+    const pairs: [string, unknown][] = [
+      ["site", DEFAULT_SITE_SETTINGS],
+      ["home", DEFAULT_HOME_CONTENT],
+      ["about", DEFAULT_ABOUT_CONTENT],
+      ["contact", DEFAULT_CONTACT_SETTINGS],
+    ];
+    for (const [k, v] of pairs) {
+      await db.run(
+        `INSERT INTO site_settings (key, value, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(key) DO NOTHING`,
+        [k, JSON.stringify(v), now]
+      );
     }
   }
 
-  const policyCount = db.prepare("SELECT COUNT(*) as count FROM policies").get() as {
-    count: number;
-  };
-  if (policyCount.count === 0) {
-    const insertPolicy = db.prepare(
-      `INSERT INTO policies (title, category, description, published_date, document_url, document_name, status, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, 'published', ?)`
+  if ((await getCount(db, "nav_items")) === 0) {
+    await db.run(
+      `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
+       VALUES (?, ?, NULL, ?, 1, ?)`,
+      ["BERANDA", "/", 1, 0]
     );
+    await db.run(
+      `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
+       VALUES (?, ?, NULL, ?, 1, ?)`,
+      ["TENTANG", "/tentang", 2, 0]
+    );
+    await db.run(
+      `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
+       VALUES (?, ?, NULL, ?, 1, ?)`,
+      ["PROGRAM", "/program", 3, 0]
+    );
+    await db.run(
+      `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
+       VALUES (?, ?, NULL, ?, 1, ?)`,
+      ["KEBIJAKAN", "/kebijakan", 4, 0]
+    );
+    const forYouResult = await db.run(
+      `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
+       VALUES (?, ?, NULL, ?, 1, ?)`,
+      ["FOR YOU!", "#", 5, 1]
+    );
+    const forYouId = forYouResult.lastInsertRowid;
+
+    const children: [string, string, number][] = [
+      ["Dokumentasi", "/dokumentasi", 1],
+      ["Kontak", "/kontak", 2],
+      ["Sosial Media", "/sosial-media", 3],
+      ["Customer Service", "/customer-service", 4],
+    ];
+    for (const [label, href, sort] of children) {
+      await db.run(
+        `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
+         VALUES (?, ?, ?, ?, 1, 0)`,
+        [label, href, forYouId, sort]
+      );
+    }
+  }
+
+  if ((await getCount(db, "statistics")) === 0) {
+    const stats = [
+      [
+        "farmers",
+        "Petani yang Dijangkau",
+        500,
+        1,
+        "+",
+        "Petani kecil dan anggota kelompok tani dalam jaringan edukasi agroforestri.",
+        1,
+      ],
+      [
+        "regions",
+        "Wilayah Pendampingan",
+        10,
+        0,
+        "+",
+        "Desa dan lanskap prioritas penyangga hutan yang didampingi secara bertahap.",
+        2,
+      ],
+      [
+        "programs",
+        "Program dan Kegiatan",
+        25,
+        0,
+        "+",
+        "Inisiatif agroforestri, konservasi, pelatihan, dan penguatan ekonomi komunitas.",
+        3,
+      ],
+      [
+        "trees",
+        "Pohon yang Didukung untuk Ditanam",
+        1000,
+        0,
+        "+",
+        "Bibit pohon asli dan tanaman penaung produktif untuk pemulihan ekosistem.",
+        4,
+      ],
+    ];
+    for (const s of stats) {
+      await db.run(
+        `INSERT INTO statistics (key, label, value, start_value, suffix, description, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(key) DO NOTHING`,
+        s
+      );
+    }
+  }
+
+  if ((await getCount(db, "programs")) === 0) {
+    for (const p of OFFICIAL_PROGRAMS) {
+      await db.run(
+        `INSERT INTO programs (slug, number_label, title, category, summary, content, location, impact_points, image_url, is_featured, is_active, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)
+         ON CONFLICT(slug) DO NOTHING`,
+        p
+      );
+    }
+  }
+
+  if ((await getCount(db, "policies")) === 0) {
     const policies = [
       [
         "Kebijakan Umum Organisasi",
@@ -519,19 +551,56 @@ export function seedDatabaseIfNeeded(
       ],
     ];
     for (const pol of policies) {
-      insertPolicy.run(...pol);
+      await db.run(
+        `INSERT INTO policies (title, category, description, published_date, document_url, document_name, status, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, 'published', ?)`,
+        pol
+      );
     }
   }
 
-  const docCount = db.prepare("SELECT COUNT(*) as count FROM documentation").get() as {
-    count: number;
-  };
-  if (docCount.count === 0) {
-    const insertDoc = db.prepare(
-      `INSERT INTO documentation (title, category, description, media_type, source_type, media_url, thumbnail_url, event_date, location, sort_order)
-       VALUES (?, ?, ?, 'image', 'url', ?, ?, ?, ?, ?)`
-    );
+  if ((await getCount(db, "documentation")) === 0) {
     const docs = [
+      [
+        "Diskusi & Pendampingan Lapangan Petani Hutan",
+        "Kegiatan Petani",
+        "Sesi pendampingan teknis langsung bersama petani lokal di lapangan dalam program Wanatera.",
+        "/images/field-mentoring.jpg",
+        "/images/field-mentoring.jpg",
+        "2026-11-12",
+        "Lanskap Mitra Wanatera",
+        0,
+      ],
+      [
+        "Pelatihan & Sosialisasi Bersama Petani",
+        "Pelatihan dan Edukasi",
+        "Kegiatan pelatihan, mentoring, dan capacity building yang dipimpin tim Wanatera bersama masyarakat.",
+        "/images/field-training.jpg",
+        "/images/field-training.jpg",
+        "2026-11-18",
+        "Wilayah Pendampingan Wanatera",
+        0,
+      ],
+      [
+        "Kolaborasi Tim Wanatera & Mitra Konsorsium",
+        "Kegiatan Organisasi",
+        "Implementasi inisiatif pemberdayaan masyarakat petani hutan bersama mitra konsorsium.",
+        "/images/field-consortium.jpg",
+        "/images/field-consortium.jpg",
+        "2026-11-24",
+        "Lokasi Program Wanatera",
+        0,
+      ],
+      [
+        "Monitoring Buah Kakao di Kebun Agroforestri",
+        "Agroforestri",
+        "Pemeriksaan kesehatan tanaman kakao dan kualitas hasil panen langsung di kebun petani mitra.",
+        "/images/field-cocoa.jpg",
+        "/images/field-cocoa.jpg",
+        "2026-12-01",
+        "Kebun Mitra Wanatera",
+        0,
+      ],
       [
         "Pendampingan Kebun Kopi Agroforestri Multi-Strata",
         "Agroforestri",
@@ -614,18 +683,15 @@ export function seedDatabaseIfNeeded(
       ],
     ];
     for (const d of docs) {
-      insertDoc.run(...d);
+      await db.run(
+        `INSERT INTO documentation (title, category, description, media_type, source_type, media_url, thumbnail_url, event_date, location, sort_order)
+         VALUES (?, ?, ?, 'image', 'url', ?, ?, ?, ?, ?)`,
+        d
+      );
     }
   }
 
-  const articleCount = db.prepare("SELECT COUNT(*) as count FROM articles").get() as {
-    count: number;
-  };
-  if (articleCount.count === 0) {
-    const insertArticle = db.prepare(
-      `INSERT INTO articles (slug, title, category, excerpt, content, thumbnail_url, author, published_date, status, views)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)`
-    );
+  if ((await getCount(db, "articles")) === 0) {
     const articles = [
       [
         "mengapa-agroforestri-kunci-ketahanan-lahan-indonesia",
@@ -673,105 +739,111 @@ export function seedDatabaseIfNeeded(
       ],
     ];
     for (const a of articles) {
-      insertArticle.run(...a);
+      await db.run(
+        `INSERT INTO articles (slug, title, category, excerpt, content, thumbnail_url, author, published_date, status, views)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'published', ?)
+         ON CONFLICT(slug) DO NOTHING`,
+        a
+      );
     }
   }
 
-  const teamCount = db.prepare("SELECT COUNT(*) as count FROM team_members").get() as {
-    count: number;
-  };
-  if (teamCount.count === 0) {
-    const insertTeam = db.prepare(
-      `INSERT INTO team_members (name, role, division, bio, photo_url, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    );
+  if ((await getCount(db, "team_members")) === 0) {
     for (const m of OFFICIAL_TEAM) {
-      insertTeam.run(...m);
+      await db.run(
+        `INSERT INTO team_members (name, role, division, bio, photo_url, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        m
+      );
     }
   }
 
-  const socialCount = db.prepare("SELECT COUNT(*) as count FROM social_links").get() as {
-    count: number;
-  };
-  if (socialCount.count === 0) {
-    const insertSocial = db.prepare(
-      `INSERT INTO social_links (platform, label, handle, url, description, is_active, sort_order)
-       VALUES (?, ?, ?, ?, ?, 1, ?)`
-    );
-    insertSocial.run(
-      "instagram",
-      "Instagram",
-      "@wanatera.id",
-      "https://instagram.com/wanatera.id",
-      "Kanal resmi Instagram Wanatera: cerita harian petani mitra, agroforestri, kegiatan penanaman, dan edukasi lingkungan.",
-      1
-    );
-    insertSocial.run(
-      "facebook",
-      "Facebook",
-      "Wanatani Sejahtera Indonesia (Wanatera)",
-      "https://facebook.com/wanatera.id",
-      "Forum komunitas, pembaruan kegiatan pelatihan, album dokumentasi lapangan, dan pengumuman resmi yayasan.",
-      2
-    );
-    insertSocial.run(
-      "tiktok",
-      "TikTok",
-      "@wanatera.id",
-      "https://tiktok.com/@wanatera.id",
-      "Video singkat edukatif seputar agroforestri berkelanjutan, pendampingan petani, dan pemulihan kawasan hutan.",
-      3
-    );
-    insertSocial.run(
-      "youtube",
-      "YouTube",
-      "Wanatera — Wanatani Sejahtera Indonesia",
-      "https://youtube.com/@wanatera",
-      "Film dokumenter pendek, rekaman berbagi pengetahuan, serta kisah dampak bersama petani kecil di Indonesia.",
-      4
-    );
+  if ((await getCount(db, "social_links")) === 0) {
+    const socials = [
+      [
+        "instagram",
+        "Instagram",
+        "@wanatera.id",
+        "https://instagram.com/wanatera.id",
+        "Kanal resmi Instagram Wanatera: cerita harian petani mitra, agroforestri, kegiatan penanaman, dan edukasi lingkungan.",
+        1,
+      ],
+      [
+        "facebook",
+        "Facebook",
+        "Wanatani Sejahtera Indonesia (Wanatera)",
+        "https://facebook.com/wanatera.id",
+        "Forum komunitas, pembaruan kegiatan pelatihan, album dokumentasi lapangan, dan pengumuman resmi yayasan.",
+        2,
+      ],
+      [
+        "tiktok",
+        "TikTok",
+        "@wanatera.id",
+        "https://tiktok.com/@wanatera.id",
+        "Video singkat edukatif seputar agroforestri berkelanjutan, pendampingan petani, dan pemulihan kawasan hutan.",
+        3,
+      ],
+      [
+        "youtube",
+        "YouTube",
+        "Wanatera — Wanatani Sejahtera Indonesia",
+        "https://youtube.com/@wanatera",
+        "Film dokumenter pendek, rekaman berbagi pengetahuan, serta kisah dampak bersama petani kecil di Indonesia.",
+        4,
+      ],
+    ];
+    for (const s of socials) {
+      await db.run(
+        `INSERT INTO social_links (platform, label, handle, url, description, is_active, sort_order)
+         VALUES (?, ?, ?, ?, ?, 1, ?)
+         ON CONFLICT(platform) DO NOTHING`,
+        s
+      );
+    }
   }
 
-  const msgCount = db.prepare("SELECT COUNT(*) as count FROM messages").get() as {
-    count: number;
-  };
-  if (msgCount.count === 0) {
-    const insertMsg = db.prepare(
+  if ((await getCount(db, "messages")) === 0) {
+    await db.run(
       `INSERT INTO messages (ticket_code, source, name, email, phone, subject, message, is_read, is_starred, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    );
-    insertMsg.run(
-      "WNT-2026-0001",
-      "customer_service",
-      "Siti Aminah",
-      "siti.aminah@contoh-komunitas.id",
-      "081298765432",
-      "Permohonan Penjajakan Kemitraan Pelatihan Kelompok Tani",
-      "Salam lestari, kami dari komunitas pemuda tani ingin mengetahui mekanisme kerja sama pelatihan (Training) dan pendampingan agroforestri bersama Wanatera.",
-      0,
-      1,
-      "2026-12-26 09:15:00"
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(ticket_code) DO NOTHING`,
+      [
+        "WNT-2026-0001",
+        "customer_service",
+        "Siti Aminah",
+        "siti.aminah@contoh-komunitas.id",
+        "081298765432",
+        "Permohonan Penjajakan Kemitraan Pelatihan Kelompok Tani",
+        "Salam lestari, kami dari komunitas pemuda tani ingin mengetahui mekanisme kerja sama pelatihan (Training) dan pendampingan agroforestri bersama Wanatera.",
+        0,
+        1,
+        "2026-12-26 09:15:00",
+      ]
     );
   }
 
-  const pvCount = db.prepare("SELECT COUNT(*) as count FROM page_views").get() as {
-    count: number;
-  };
-  if (pvCount.count === 0) {
-    const insertPv = db.prepare(
-      `INSERT INTO page_views (path, visit_date, visitor_hash) VALUES (?, ?, ?)`
-    );
+  if ((await getCount(db, "page_views")) === 0) {
     const counts = [28, 35, 31, 46, 52, 41, 63, 58, 72, 68, 84, 79, 95, 62];
+    const paths = ["/", "/program", "/tentang", "/dokumentasi", "/artikel", "/kebijakan"];
     const now = new Date();
+    const values: string[] = [];
+    const params: unknown[] = [];
     for (let i = 13; i >= 0; i--) {
       const d = new Date(now);
       d.setDate(now.getDate() - i);
       const dateStr = d.toISOString().slice(0, 10);
       const n = counts[13 - i];
-      const paths = ["/", "/program", "/tentang", "/dokumentasi", "/artikel", "/kebijakan"];
       for (let j = 0; j < n; j++) {
-        insertPv.run(paths[j % paths.length], dateStr, `seed-${dateStr}-${j}`);
+        values.push("(?, ?, ?)");
+        params.push(paths[j % paths.length], dateStr, `seed-${dateStr}-${j}`);
       }
+    }
+    if (values.length > 0) {
+      await db.run(
+        `INSERT INTO page_views (path, visit_date, visitor_hash) VALUES ${values.join(", ")}`,
+        params
+      );
     }
   }
 }

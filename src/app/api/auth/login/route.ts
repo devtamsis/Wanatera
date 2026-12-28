@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity, verifyPassword } from "@/lib/db";
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
@@ -8,7 +8,6 @@ import {
   isSecureRequest,
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
-import { verifyPassword } from "@/lib/db";
 import { loginSchema } from "@/lib/validators";
 
 export async function POST(req: Request) {
@@ -34,30 +33,31 @@ export async function POST(req: Request) {
       );
     }
 
-    const db = getDb();
-    const admin = db
-      .prepare(
-        `SELECT id, name, email, password_hash, role, is_active
-         FROM admins
-         WHERE LOWER(name) = ? OR LOWER(email) = ?
-         LIMIT 1`
-      )
-      .get(identifier, identifier) as
-      | {
-          id: number;
-          name: string;
-          email: string;
-          password_hash: string;
-          role: string;
-          is_active: number;
-        }
-      | undefined;
+    const admin = await dbGet<{
+      id: number;
+      name: string;
+      email: string;
+      password_hash: string;
+      role: string;
+      is_active: number;
+    }>(
+      `SELECT id, name, email, password_hash, role, is_active
+       FROM admins
+       WHERE LOWER(name) = ? OR LOWER(email) = ?
+       LIMIT 1`,
+      [identifier, identifier]
+    );
 
-    if (!admin || admin.is_active !== 1 || !verifyPassword(parsed.data.password, admin.password_hash)) {
-      db.prepare(
+    if (
+      !admin ||
+      Number(admin.is_active) !== 1 ||
+      !verifyPassword(parsed.data.password, admin.password_hash)
+    ) {
+      await dbRun(
         `INSERT INTO login_logs (admin_id, email, status, ip_address, user_agent)
-         VALUES (?, ?, 'failed', ?, ?)`
-      ).run(admin?.id ?? null, identifier, ip, userAgent);
+         VALUES (?, ?, 'failed', ?, ?)`,
+        [admin?.id ?? null, identifier, ip, userAgent]
+      );
 
       return NextResponse.json(
         { error: "Username atau kata sandi tidak sesuai." },
@@ -66,16 +66,16 @@ export async function POST(req: Request) {
     }
 
     clearLoginRateLimit(rateKey);
-    const { rawToken, expiresAt } = createSession(admin.id);
+    const { rawToken, expiresAt } = await createSession(admin.id);
+    const nowIso = new Date().toISOString();
 
-    db.prepare("UPDATE admins SET last_login_at = datetime('now') WHERE id = ?").run(
-      admin.id
-    );
-    db.prepare(
+    await dbRun("UPDATE admins SET last_login_at = ? WHERE id = ?", [nowIso, admin.id]);
+    await dbRun(
       `INSERT INTO login_logs (admin_id, email, status, ip_address, user_agent)
-       VALUES (?, ?, 'success', ?, ?)`
-    ).run(admin.id, admin.email, ip, userAgent);
-    logActivity({ id: admin.id, name: admin.name }, "LOGIN", "Auth", `Login dari ${ip}`);
+       VALUES (?, ?, 'success', ?, ?)`,
+      [admin.id, admin.email, ip, userAgent]
+    );
+    await logActivity({ id: admin.id, name: admin.name }, "LOGIN", "Auth", `Login dari ${ip}`);
 
     const response = NextResponse.json({
       admin: {

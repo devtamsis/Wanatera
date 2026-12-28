@@ -25,10 +25,9 @@ export default async function ArtikelPage({
   searchParams: Promise<{ kategori?: string }>;
 }) {
   const sp = await searchParams;
-  const lang = await getLocale();
+  const [lang, allArticles] = await Promise.all([getLocale(), getArticles(true)]);
   const isEn = lang === "en";
   const activeCat = sp.kategori || "Semua";
-  const allArticles = getArticles(true);
   const categories = ["Semua", ...Array.from(new Set(allArticles.map((a) => a.category)))];
   const filtered = (
     activeCat === "Semua"

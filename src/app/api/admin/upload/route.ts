@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     fs.writeFileSync(path.join(UPLOADS_DIR, filename), bytes);
 
     const url = `/api/uploads/${filename}`;
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPLOAD",
       "Media",

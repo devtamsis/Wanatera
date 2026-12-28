@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 import { slugify } from "@/lib/media";
 import { articleSchema } from "@/lib/validators";
 
@@ -27,40 +27,40 @@ export async function PUT(
       );
     }
 
-    const db = getDb();
-    const current = db.prepare("SELECT slug FROM articles WHERE id = ?").get(id) as
-      | { slug: string }
-      | undefined;
+    const current = await dbGet<{ slug: string }>("SELECT slug FROM articles WHERE id = ?", [id]);
     if (!current) {
       return NextResponse.json({ error: "Artikel tidak ditemukan." }, { status: 404 });
     }
 
     let slug = parsed.data.slug ? slugify(parsed.data.slug) : current.slug;
     if (!slug) slug = current.slug;
-    const conflict = db
-      .prepare("SELECT id FROM articles WHERE slug = ? AND id != ?")
-      .get(slug, id);
+    const conflict = await dbGet<{ id: number }>(
+      "SELECT id FROM articles WHERE slug = ? AND id != ?",
+      [slug, id]
+    );
     if (conflict) slug = `${slug}-${id}`;
 
-    db.prepare(
+    await dbRun(
       `UPDATE articles
        SET slug = ?, title = ?, category = ?, excerpt = ?, content = ?, thumbnail_url = ?,
-           author = ?, published_date = ?, status = ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).run(
-      slug,
-      parsed.data.title,
-      parsed.data.category,
-      parsed.data.excerpt,
-      parsed.data.content,
-      parsed.data.thumbnail_url || "",
-      parsed.data.author,
-      parsed.data.published_date,
-      parsed.data.status,
-      id
+           author = ?, published_date = ?, status = ?, updated_at = ?
+       WHERE id = ?`,
+      [
+        slug,
+        parsed.data.title,
+        parsed.data.category,
+        parsed.data.excerpt,
+        parsed.data.content,
+        parsed.data.thumbnail_url || "",
+        parsed.data.author,
+        parsed.data.published_date,
+        parsed.data.status,
+        new Date().toISOString(),
+        id,
+      ]
     );
 
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Artikel",
@@ -88,16 +88,13 @@ export async function DELETE(
     return NextResponse.json({ error: "ID artikel tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT title FROM articles WHERE id = ?").get(id) as
-    | { title: string }
-    | undefined;
+  const row = await dbGet<{ title: string }>("SELECT title FROM articles WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Artikel tidak ditemukan." }, { status: 404 });
   }
 
-  db.prepare("DELETE FROM articles WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM articles WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Artikel",

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, hashPassword, logActivity } from "@/lib/db";
+import { dbGet, dbRun, hashPassword, logActivity } from "@/lib/db";
 import { adminUpdateSchema } from "@/lib/validators";
 
 export async function PATCH(
@@ -33,10 +33,14 @@ export async function PATCH(
       );
     }
 
-    const db = getDb();
-    const current = db.prepare("SELECT * FROM admins WHERE id = ?").get(id) as
-      | { id: number; name: string; email: string; role: string; is_active: number; password_hash: string }
-      | undefined;
+    const current = await dbGet<{
+      id: number;
+      name: string;
+      email: string;
+      role: string;
+      is_active: number;
+      password_hash: string;
+    }>("SELECT * FROM admins WHERE id = ?", [id]);
     if (!current) {
       return NextResponse.json({ error: "Akun admin tidak ditemukan." }, { status: 404 });
     }
@@ -54,7 +58,7 @@ export async function PATCH(
         ? parsed.data.is_active
           ? 1
           : 0
-        : current.is_active;
+        : Number(current.is_active);
     const nextHash =
       parsed.data.password && parsed.data.password.length >= 8
         ? hashPassword(parsed.data.password)
@@ -67,11 +71,12 @@ export async function PATCH(
       );
     }
 
-    db.prepare(
-      `UPDATE admins SET name = ?, email = ?, role = ?, is_active = ?, password_hash = ? WHERE id = ?`
-    ).run(nextName, nextEmail, nextRole, nextActive, nextHash, id);
+    await dbRun(
+      `UPDATE admins SET name = ?, email = ?, role = ?, is_active = ?, password_hash = ? WHERE id = ?`,
+      [nextName, nextEmail, nextRole, nextActive, nextHash, id]
+    );
 
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Admin",
@@ -102,16 +107,13 @@ export async function DELETE(
     );
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT email FROM admins WHERE id = ?").get(id) as
-    | { email: string }
-    | undefined;
+  const row = await dbGet<{ email: string }>("SELECT email FROM admins WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Akun tidak ditemukan." }, { status: 404 });
   }
 
-  db.prepare("DELETE FROM admins WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM admins WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Admin",

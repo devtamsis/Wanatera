@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 import { slugify } from "@/lib/media";
 import { programSchema } from "@/lib/validators";
 
@@ -27,44 +27,44 @@ export async function PUT(
       );
     }
 
-    const db = getDb();
-    const current = db.prepare("SELECT slug FROM programs WHERE id = ?").get(id) as
-      | { slug: string }
-      | undefined;
+    const current = await dbGet<{ slug: string }>("SELECT slug FROM programs WHERE id = ?", [id]);
     if (!current) {
       return NextResponse.json({ error: "Program tidak ditemukan." }, { status: 404 });
     }
 
     let slug = parsed.data.slug ? slugify(parsed.data.slug) : current.slug;
     if (!slug) slug = current.slug;
-    const conflict = db
-      .prepare("SELECT id FROM programs WHERE slug = ? AND id != ?")
-      .get(slug, id);
+    const conflict = await dbGet<{ id: number }>(
+      "SELECT id FROM programs WHERE slug = ? AND id != ?",
+      [slug, id]
+    );
     if (conflict) slug = `${slug}-${id}`;
 
-    db.prepare(
+    await dbRun(
       `UPDATE programs
        SET slug = ?, number_label = ?, title = ?, category = ?, summary = ?, content = ?,
            location = ?, impact_points = ?, image_url = ?, is_featured = ?, is_active = ?,
-           sort_order = ?, updated_at = datetime('now')
-       WHERE id = ?`
-    ).run(
-      slug,
-      parsed.data.number_label,
-      parsed.data.title,
-      parsed.data.category,
-      parsed.data.summary,
-      parsed.data.content,
-      parsed.data.location || "Indonesia",
-      JSON.stringify(parsed.data.impact_points || []),
-      parsed.data.image_url || "",
-      parsed.data.is_featured ? 1 : 0,
-      parsed.data.is_active ? 1 : 0,
-      parsed.data.sort_order ?? 0,
-      id
+           sort_order = ?, updated_at = ?
+       WHERE id = ?`,
+      [
+        slug,
+        parsed.data.number_label,
+        parsed.data.title,
+        parsed.data.category,
+        parsed.data.summary,
+        parsed.data.content,
+        parsed.data.location || "Indonesia",
+        JSON.stringify(parsed.data.impact_points || []),
+        parsed.data.image_url || "",
+        parsed.data.is_featured ? 1 : 0,
+        parsed.data.is_active ? 1 : 0,
+        parsed.data.sort_order ?? 0,
+        new Date().toISOString(),
+        id,
+      ]
     );
 
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Program",
@@ -92,16 +92,13 @@ export async function DELETE(
     return NextResponse.json({ error: "ID program tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT title FROM programs WHERE id = ?").get(id) as
-    | { title: string }
-    | undefined;
+  const row = await dbGet<{ title: string }>("SELECT title FROM programs WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Program tidak ditemukan." }, { status: 404 });
   }
 
-  db.prepare("DELETE FROM programs WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM programs WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Program",

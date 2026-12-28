@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 
 export async function PATCH(
   req: Request,
@@ -15,23 +15,24 @@ export async function PATCH(
   }
 
   const body = (await req.json()) as { is_read?: boolean; is_starred?: boolean };
-  const db = getDb();
-  const existing = db.prepare("SELECT id, is_read, is_starred FROM messages WHERE id = ?").get(id) as
-    | { id: number; is_read: number; is_starred: number }
-    | undefined;
+  const existing = await dbGet<{ id: number; is_read: number; is_starred: number }>(
+    "SELECT id, is_read, is_starred FROM messages WHERE id = ?",
+    [id]
+  );
   if (!existing) {
     return NextResponse.json({ error: "Pesan tidak ditemukan." }, { status: 404 });
   }
 
-  const nextRead = typeof body.is_read === "boolean" ? (body.is_read ? 1 : 0) : existing.is_read;
+  const nextRead =
+    typeof body.is_read === "boolean" ? (body.is_read ? 1 : 0) : Number(existing.is_read);
   const nextStarred =
-    typeof body.is_starred === "boolean" ? (body.is_starred ? 1 : 0) : existing.is_starred;
+    typeof body.is_starred === "boolean" ? (body.is_starred ? 1 : 0) : Number(existing.is_starred);
 
-  db.prepare("UPDATE messages SET is_read = ?, is_starred = ? WHERE id = ?").run(
+  await dbRun("UPDATE messages SET is_read = ?, is_starred = ? WHERE id = ?", [
     nextRead,
     nextStarred,
-    id
-  );
+    id,
+  ]);
   return NextResponse.json({ ok: true, is_read: nextRead, is_starred: nextStarred });
 }
 
@@ -47,16 +48,15 @@ export async function DELETE(
     return NextResponse.json({ error: "ID pesan tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT ticket_code FROM messages WHERE id = ?").get(id) as
-    | { ticket_code: string }
-    | undefined;
+  const row = await dbGet<{ ticket_code: string }>("SELECT ticket_code FROM messages WHERE id = ?", [
+    id,
+  ]);
   if (!row) {
     return NextResponse.json({ error: "Pesan tidak ditemukan." }, { status: 404 });
   }
 
-  db.prepare("DELETE FROM messages WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM messages WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Pesan",

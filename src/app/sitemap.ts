@@ -3,7 +3,7 @@ import { getArticles, getPrograms } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://wanatera.id";
   const staticRoutes = [
     "",
@@ -25,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   try {
-    const programs = getPrograms(true);
+    const [programs, articles] = await Promise.all([getPrograms(true), getArticles(true)]);
     for (const p of programs) {
       entries.push({
         url: `${baseUrl}/program/${p.slug}`,
@@ -34,7 +34,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: 0.75,
       });
     }
-    const articles = getArticles(true);
     for (const a of articles) {
       entries.push({
         url: `${baseUrl}/artikel/${a.slug}`,

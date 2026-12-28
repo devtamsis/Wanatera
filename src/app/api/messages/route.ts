@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbGet, dbRun } from "@/lib/db";
 import { contactMessageSchema } from "@/lib/validators";
 
 export async function POST(req: Request) {
@@ -14,25 +14,26 @@ export async function POST(req: Request) {
       );
     }
 
-    const db = getDb();
     const year = new Date().getFullYear();
     const randomCode = crypto.randomBytes(2).toString("hex").toUpperCase();
-    const seqRow = db.prepare("SELECT COALESCE(MAX(id), 0) + 1 as nextId FROM messages").get() as {
-      nextId: number;
-    };
-    const ticketCode = `WNT-${year}-${String(seqRow.nextId).padStart(4, "0")}-${randomCode}`;
+    const seqRow = await dbGet<{ next_id: number | string }>(
+      "SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM messages"
+    );
+    const nextId = Number(seqRow?.next_id ?? 1);
+    const ticketCode = `WNT-${year}-${String(nextId).padStart(4, "0")}-${randomCode}`;
 
-    db.prepare(
+    await dbRun(
       `INSERT INTO messages (ticket_code, source, name, email, phone, subject, message)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      ticketCode,
-      parsed.data.source,
-      parsed.data.name,
-      parsed.data.email,
-      parsed.data.phone || "",
-      parsed.data.subject,
-      parsed.data.message
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        ticketCode,
+        parsed.data.source,
+        parsed.data.name,
+        parsed.data.email,
+        parsed.data.phone || "",
+        parsed.data.subject,
+        parsed.data.message,
+      ]
     );
 
     return NextResponse.json(

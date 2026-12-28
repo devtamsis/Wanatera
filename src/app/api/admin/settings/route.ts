@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getAboutContent, getContactSettings, getHomeContent, getSiteSettings } from "@/lib/content";
+import {
+  getAboutContent,
+  getContactSettings,
+  getHomeContent,
+  getSiteSettings,
+} from "@/lib/content";
 import { logActivity, setSettingJson } from "@/lib/db";
 import { siteSettingsSchema } from "@/lib/validators";
 import { isSafeUrl } from "@/lib/media";
@@ -31,17 +36,18 @@ export async function GET(req: Request) {
   if ("error" in auth) return auth.error;
 
   const section = new URL(req.url).searchParams.get("section");
-  if (section === "site") return NextResponse.json(getSiteSettings());
-  if (section === "home") return NextResponse.json(getHomeContent());
-  if (section === "about") return NextResponse.json(getAboutContent());
-  if (section === "contact") return NextResponse.json(getContactSettings());
+  if (section === "site") return NextResponse.json(await getSiteSettings());
+  if (section === "home") return NextResponse.json(await getHomeContent());
+  if (section === "about") return NextResponse.json(await getAboutContent());
+  if (section === "contact") return NextResponse.json(await getContactSettings());
 
-  return NextResponse.json({
-    site: getSiteSettings(),
-    home: getHomeContent(),
-    about: getAboutContent(),
-    contact: getContactSettings(),
-  });
+  const [site, home, about, contact] = await Promise.all([
+    getSiteSettings(),
+    getHomeContent(),
+    getAboutContent(),
+    getContactSettings(),
+  ]);
+  return NextResponse.json({ site, home, about, contact });
 }
 
 export async function PUT(req: Request) {
@@ -65,22 +71,22 @@ export async function PUT(req: Request) {
           { status: 400 }
         );
       }
-      setSettingJson("site", parsed.data);
+      await setSettingJson("site", parsed.data);
     } else if (section === "home") {
-      const merged = { ...getHomeContent(), ...sanitizeUrlsDeep(body.data as Record<string, unknown>) };
-      setSettingJson("home", merged);
+      const current = await getHomeContent();
+      const merged = { ...current, ...sanitizeUrlsDeep(body.data as Record<string, unknown>) };
+      await setSettingJson("home", merged);
     } else if (section === "about") {
-      const merged = { ...getAboutContent(), ...sanitizeUrlsDeep(body.data as Record<string, unknown>) };
-      setSettingJson("about", merged);
+      const current = await getAboutContent();
+      const merged = { ...current, ...sanitizeUrlsDeep(body.data as Record<string, unknown>) };
+      await setSettingJson("about", merged);
     } else if (section === "contact") {
-      const merged = {
-        ...getContactSettings(),
-        ...sanitizeUrlsDeep(body.data as Record<string, unknown>),
-      };
-      setSettingJson("contact", merged);
+      const current = await getContactSettings();
+      const merged = { ...current, ...sanitizeUrlsDeep(body.data as Record<string, unknown>) };
+      await setSettingJson("contact", merged);
     }
 
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       `Settings:${section}`,

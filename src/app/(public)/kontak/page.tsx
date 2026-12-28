@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default async function KontakPage() {
-  const lang = await getLocale();
+  const [lang, rawContact] = await Promise.all([getLocale(), getContactSettings()]);
   const isEn = lang === "en";
-  const contact = localizeContactSettings(getContactSettings(), lang);
+  const contact = localizeContactSettings(rawContact, lang);
   const waUrl = buildWhatsAppUrl(
     contact.whatsapp,
     isEn

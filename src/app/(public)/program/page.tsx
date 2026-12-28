@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default async function ProgramListPage() {
-  const lang = await getLocale();
+  const [lang, rawPrograms] = await Promise.all([getLocale(), getPrograms(true)]);
   const isEn = lang === "en";
-  const programs = getPrograms(true).map((p) => localizeProgram(p, lang));
+  const programs = rawPrograms.map((p) => localizeProgram(p, lang));
 
   return (
     <div className="bg-[#F2F7F1]">

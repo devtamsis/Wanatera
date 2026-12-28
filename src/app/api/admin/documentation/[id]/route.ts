@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 import { resolveMediaUrls } from "@/lib/media";
 import { documentationSchema } from "@/lib/validators";
 
@@ -34,16 +34,13 @@ export async function PUT(
     );
     const finalThumb = parsed.data.thumbnail_url || resolved.thumbnailUrl || "";
 
-    const db = getDb();
-    const info = db
-      .prepare(
-        `UPDATE documentation
-         SET title = ?, category = ?, description = ?, media_type = ?, source_type = ?,
-             media_url = ?, thumbnail_url = ?, event_date = ?, location = ?, sort_order = ?,
-             updated_at = datetime('now')
-         WHERE id = ?`
-      )
-      .run(
+    const info = await dbRun(
+      `UPDATE documentation
+       SET title = ?, category = ?, description = ?, media_type = ?, source_type = ?,
+           media_url = ?, thumbnail_url = ?, event_date = ?, location = ?, sort_order = ?,
+           updated_at = ?
+       WHERE id = ?`,
+      [
         parsed.data.title,
         parsed.data.category,
         parsed.data.description || "",
@@ -54,14 +51,16 @@ export async function PUT(
         parsed.data.event_date || "",
         parsed.data.location || "",
         parsed.data.sort_order ?? 0,
-        id
-      );
+        new Date().toISOString(),
+        id,
+      ]
+    );
 
     if (info.changes === 0) {
       return NextResponse.json({ error: "Dokumentasi tidak ditemukan." }, { status: 404 });
     }
 
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Dokumentasi",
@@ -88,16 +87,13 @@ export async function DELETE(
     return NextResponse.json({ error: "ID dokumentasi tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT title FROM documentation WHERE id = ?").get(id) as
-    | { title: string }
-    | undefined;
+  const row = await dbGet<{ title: string }>("SELECT title FROM documentation WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Dokumentasi tidak ditemukan." }, { status: 404 });
   }
 
-  db.prepare("DELETE FROM documentation WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM documentation WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Dokumentasi",

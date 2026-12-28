@@ -1,13 +1,12 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getDb, hashToken, toPlain } from "./db";
+import { dbGet, dbRun, hashToken, toPlain } from "./db";
 import type { AdminRole, AdminUserPublic } from "./types";
 
 export const SESSION_COOKIE_NAME = "wanatera_admin_session";
 const SESSION_TTL_HOURS = 24;
 
-// Sliding window login rate limit (per IP/email key)
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 export function checkLoginRateLimit(key: string): boolean {
@@ -26,27 +25,27 @@ export function clearLoginRateLimit(key: string): void {
   loginAttempts.delete(key);
 }
 
-export function createSession(adminId: number): { rawToken: string; expiresAt: string } {
-  const db = getDb();
+export async function createSession(
+  adminId: number
+): Promise<{ rawToken: string; expiresAt: string }> {
   const rawToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashToken(rawToken);
   const expires = new Date(Date.now() + SESSION_TTL_HOURS * 60 * 60 * 1000);
   const expiresAt = expires.toISOString();
 
-  // Opportunistic cleanup of expired sessions
-  db.prepare("DELETE FROM sessions WHERE expires_at < ?").run(new Date().toISOString());
-
-  db.prepare(
-    `INSERT INTO sessions (token_hash, admin_id, expires_at) VALUES (?, ?, ?)`
-  ).run(tokenHash, adminId, expiresAt);
+  await dbRun("DELETE FROM sessions WHERE expires_at < ?", [new Date().toISOString()]);
+  await dbRun("INSERT INTO sessions (token_hash, admin_id, expires_at) VALUES (?, ?, ?)", [
+    tokenHash,
+    adminId,
+    expiresAt,
+  ]);
 
   return { rawToken, expiresAt };
 }
 
-export function revokeSession(rawToken: string): void {
+export async function revokeSession(rawToken: string): Promise<void> {
   if (!rawToken) return;
-  const db = getDb();
-  db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(rawToken));
+  await dbRun("DELETE FROM sessions WHERE token_hash = ?", [hashToken(rawToken)]);
 }
 
 export async function getCurrentAdmin(): Promise<AdminUserPublic | null> {
@@ -54,17 +53,15 @@ export async function getCurrentAdmin(): Promise<AdminUserPublic | null> {
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) return null;
 
-  const db = getDb();
   const nowIso = new Date().toISOString();
-  const row = db
-    .prepare(
-      `SELECT a.id, a.name, a.email, a.role, a.is_active, a.last_login_at, a.created_at
-       FROM sessions s
-       JOIN admins a ON a.id = s.admin_id
-       WHERE s.token_hash = ? AND s.expires_at > ? AND a.is_active = 1
-       LIMIT 1`
-    )
-    .get(hashToken(rawToken), nowIso) as AdminUserPublic | undefined;
+  const row = await dbGet<AdminUserPublic>(
+    `SELECT a.id, a.name, a.email, a.role, a.is_active, a.last_login_at, a.created_at
+     FROM sessions s
+     JOIN admins a ON a.id = s.admin_id
+     WHERE s.token_hash = ? AND s.expires_at > ? AND a.is_active = 1
+     LIMIT 1`,
+    [hashToken(rawToken), nowIso]
+  );
 
   return row ? toPlain(row) : null;
 }

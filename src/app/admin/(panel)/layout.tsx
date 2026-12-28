@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/content";
-import { getDb } from "@/lib/db";
+import { dbGet } from "@/lib/db";
 import { AdminShell } from "@/components/admin/AdminShell";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +17,11 @@ export default async function AdminPanelLayout({
     redirect("/admin/login");
   }
 
-  const settings = getSiteSettings();
-  const unreadMessages = (
-    getDb()
-      .prepare("SELECT COUNT(*) as count FROM messages WHERE is_read = 0")
-      .get() as { count: number }
-  ).count;
+  const [settings, unreadRow] = await Promise.all([
+    getSiteSettings(),
+    dbGet<{ count: number | string }>("SELECT COUNT(*) as count FROM messages WHERE is_read = 0"),
+  ]);
+  const unreadMessages = Number(unreadRow?.count ?? 0);
 
   return (
     <AdminShell

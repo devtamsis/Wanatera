@@ -17,10 +17,14 @@ export const metadata: Metadata = {
 };
 
 export default async function TentangPage() {
-  const lang = await getLocale();
+  const [lang, rawAbout, rawTeam] = await Promise.all([
+    getLocale(),
+    getAboutContent(),
+    getTeamMembers(),
+  ]);
   const isEn = lang === "en";
-  const about = localizeAboutContent(getAboutContent(), lang);
-  const team = localizeTeam(getTeamMembers(), lang);
+  const about = localizeAboutContent(rawAbout, lang);
+  const team = localizeTeam(rawTeam, lang);
 
   return (
     <div className="bg-[#F2F7F1]">

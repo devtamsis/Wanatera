@@ -32,9 +32,9 @@ function getPlatformTag(platform: string, isEn: boolean) {
 }
 
 export default async function SosialMediaPage() {
-  const lang = await getLocale();
+  const [lang, rawSocials] = await Promise.all([getLocale(), getSocialLinks(true)]);
   const isEn = lang === "en";
-  const socials = localizeSocialLinks(getSocialLinks(true), lang);
+  const socials = localizeSocialLinks(rawSocials, lang);
 
   return (
     <div className="bg-[#F2F7F1] min-h-screen">

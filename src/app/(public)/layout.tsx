@@ -15,11 +15,13 @@ import { ScrollProgress } from "@/components/ScrollProgress";
 export const dynamic = "force-dynamic";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const lang = await getLocale();
-  const settings = getSiteSettings();
-  const navItems = getNavTree(true);
-  const contact = getContactSettings();
-  const socialLinks = getSocialLinks(true);
+  const [lang, settings, navItems, contact, socialLinks] = await Promise.all([
+    getLocale(),
+    getSiteSettings(),
+    getNavTree(true),
+    getContactSettings(),
+    getSocialLinks(true),
+  ]);
 
   const themeVars = {
     "--forest": settings.color_forest,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 import { policySchema } from "@/lib/validators";
 
 export async function PUT(
@@ -26,15 +26,12 @@ export async function PUT(
       );
     }
 
-    const db = getDb();
-    const info = db
-      .prepare(
-        `UPDATE policies
-         SET title = ?, category = ?, description = ?, published_date = ?,
-             document_url = ?, document_name = ?, status = ?, sort_order = ?, updated_at = datetime('now')
-         WHERE id = ?`
-      )
-      .run(
+    const info = await dbRun(
+      `UPDATE policies
+       SET title = ?, category = ?, description = ?, published_date = ?,
+           document_url = ?, document_name = ?, status = ?, sort_order = ?, updated_at = ?
+       WHERE id = ?`,
+      [
         parsed.data.title,
         parsed.data.category,
         parsed.data.description,
@@ -43,14 +40,16 @@ export async function PUT(
         parsed.data.document_name || "",
         parsed.data.status,
         parsed.data.sort_order ?? 0,
-        id
-      );
+        new Date().toISOString(),
+        id,
+      ]
+    );
 
     if (info.changes === 0) {
       return NextResponse.json({ error: "Kebijakan tidak ditemukan." }, { status: 404 });
     }
 
-    logActivity(
+    await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Kebijakan",
@@ -76,16 +75,13 @@ export async function DELETE(
     return NextResponse.json({ error: "ID kebijakan tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT title FROM policies WHERE id = ?").get(id) as
-    | { title: string }
-    | undefined;
+  const row = await dbGet<{ title: string }>("SELECT title FROM policies WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Kebijakan tidak ditemukan." }, { status: 404 });
   }
 
-  db.prepare("DELETE FROM policies WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM policies WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Kebijakan",

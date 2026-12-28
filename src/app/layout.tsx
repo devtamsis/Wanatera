@@ -19,7 +19,7 @@ const newsreader = Newsreader({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = getSiteSettings();
+  const settings = await getSiteSettings();
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:8080";
   return {
     metadataBase: new URL(baseUrl),

@@ -1,54 +1,50 @@
 import { NextResponse } from "next/server";
-import { getDb, toPlain } from "@/lib/db";
+import { dbAll } from "@/lib/db";
 
 export async function GET(req: Request) {
-  const q = (new URL(req.url).searchParams.get("q") || "").trim();
+  const q = (new URL(req.url).searchParams.get("q") || "").trim().toLowerCase();
   if (q.length < 2) {
     return NextResponse.json({ results: [] });
   }
 
   const like = `%${q}%`;
-  const db = getDb();
 
-  const programs = toPlain(
-    db
-      .prepare(
-        `SELECT slug, title, category, summary FROM programs
-         WHERE is_active = 1 AND (title LIKE ? OR summary LIKE ? OR category LIKE ?)
-         LIMIT 5`
-      )
-      .all(like, like, like) as { slug: string; title: string; category: string; summary: string }[]
-  ).map((p) => ({
+  const [programRows, articleRows, policyRows] = await Promise.all([
+    dbAll<{ slug: string; title: string; category: string; summary: string }>(
+      `SELECT slug, title, category, summary FROM programs
+       WHERE is_active = 1 AND (LOWER(title) LIKE ? OR LOWER(summary) LIKE ? OR LOWER(category) LIKE ?)
+       LIMIT 5`,
+      [like, like, like]
+    ),
+    dbAll<{ slug: string; title: string; category: string; excerpt: string }>(
+      `SELECT slug, title, category, excerpt FROM articles
+       WHERE status = 'published' AND (LOWER(title) LIKE ? OR LOWER(excerpt) LIKE ? OR LOWER(category) LIKE ?)
+       LIMIT 5`,
+      [like, like, like]
+    ),
+    dbAll<{ title: string; category: string }>(
+      `SELECT title, category FROM policies
+       WHERE status = 'published' AND (LOWER(title) LIKE ? OR LOWER(description) LIKE ? OR LOWER(category) LIKE ?)
+       LIMIT 4`,
+      [like, like, like]
+    ),
+  ]);
+
+  const programs = programRows.map((p) => ({
     type: "Program",
     title: p.title,
     subtitle: p.category,
     href: `/program/${p.slug}`,
   }));
 
-  const articles = toPlain(
-    db
-      .prepare(
-        `SELECT slug, title, category, excerpt FROM articles
-         WHERE status = 'published' AND (title LIKE ? OR excerpt LIKE ? OR category LIKE ?)
-         LIMIT 5`
-      )
-      .all(like, like, like) as { slug: string; title: string; category: string; excerpt: string }[]
-  ).map((a) => ({
+  const articles = articleRows.map((a) => ({
     type: "Publikasi",
     title: a.title,
     subtitle: a.category,
     href: `/artikel/${a.slug}`,
   }));
 
-  const policies = toPlain(
-    db
-      .prepare(
-        `SELECT title, category FROM policies
-         WHERE status = 'published' AND (title LIKE ? OR description LIKE ? OR category LIKE ?)
-         LIMIT 4`
-      )
-      .all(like, like, like) as { title: string; category: string }[]
-  ).map((pol) => ({
+  const policies = policyRows.map((pol) => ({
     type: "Kebijakan",
     title: pol.title,
     subtitle: pol.category,

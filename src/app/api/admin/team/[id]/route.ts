@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
-import { getDb, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
 import { teamMemberSchema } from "@/lib/validators";
 
 export async function PUT(
@@ -25,28 +25,26 @@ export async function PUT(
     );
   }
 
-  const db = getDb();
-  const info = db
-    .prepare(
-      `UPDATE team_members
-       SET name = ?, role = ?, division = ?, bio = ?, photo_url = ?, sort_order = ?
-       WHERE id = ?`
-    )
-    .run(
+  const info = await dbRun(
+    `UPDATE team_members
+     SET name = ?, role = ?, division = ?, bio = ?, photo_url = ?, sort_order = ?
+     WHERE id = ?`,
+    [
       parsed.data.name,
       parsed.data.role,
       parsed.data.division,
       parsed.data.bio,
       parsed.data.photo_url || "",
       parsed.data.sort_order ?? 0,
-      id
-    );
+      id,
+    ]
+  );
 
   if (info.changes === 0) {
     return NextResponse.json({ error: "Pengurus tidak ditemukan." }, { status: 404 });
   }
 
-  logActivity(
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "UPDATE",
     "Pengurus",
@@ -68,15 +66,12 @@ export async function DELETE(
     return NextResponse.json({ error: "ID tidak valid." }, { status: 400 });
   }
 
-  const db = getDb();
-  const row = db.prepare("SELECT name FROM team_members WHERE id = ?").get(id) as
-    | { name: string }
-    | undefined;
+  const row = await dbGet<{ name: string }>("SELECT name FROM team_members WHERE id = ?", [id]);
   if (!row) {
     return NextResponse.json({ error: "Pengurus tidak ditemukan." }, { status: 404 });
   }
-  db.prepare("DELETE FROM team_members WHERE id = ?").run(id);
-  logActivity(
+  await dbRun("DELETE FROM team_members WHERE id = ?", [id]);
+  await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "DELETE",
     "Pengurus",

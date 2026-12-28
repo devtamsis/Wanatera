@@ -13,9 +13,9 @@ export async function POST(req: Request) {
     const admin = await getCurrentAdmin();
     const cookieStore = await cookies();
     const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (token) revokeSession(token);
+    if (token) await revokeSession(token);
     if (admin) {
-      logActivity({ id: admin.id, name: admin.name }, "LOGOUT", "Auth", "Keluar dari dashboard");
+      await logActivity({ id: admin.id, name: admin.name }, "LOGOUT", "Auth", "Keluar dari dashboard");
     }
     const res = NextResponse.json({ ok: true });
     res.cookies.set(SESSION_COOKIE_NAME, "", {
