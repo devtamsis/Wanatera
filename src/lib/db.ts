@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
-import { seedDatabaseIfNeeded } from "./seed";
+import { migrateStatisticsIfNeeded, seedDatabaseIfNeeded } from "./seed";
 
 const DATA_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), "wanatera-data")
@@ -526,10 +526,9 @@ export async function ensureDbReady(): Promise<void> {
       } else {
         getSqlite().exec(SQLITE_SCHEMA_SQL);
       }
-      await seedDatabaseIfNeeded(
-        { all: rawQueryAll, get: rawQueryGet, run: rawRun },
-        hashPassword
-      );
+      const executor = { all: rawQueryAll, get: rawQueryGet, run: rawRun };
+      await seedDatabaseIfNeeded(executor, hashPassword);
+      await migrateStatisticsIfNeeded(executor);
     })().catch((err) => {
       initPromise = null;
       throw err;

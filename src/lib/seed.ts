@@ -351,6 +351,117 @@ async function getCount(db: SeedDbExecutor, table: string): Promise<number> {
   return Number(row?.count ?? 0);
 }
 
+export const DEFAULT_STATISTICS: [string, string, number, number, string, string, number][] = [
+  [
+    "farmers",
+    "Petani yang Dijangkau",
+    500,
+    1,
+    "+",
+    "Petani kecil dan anggota kelompok tani dalam jaringan edukasi agroforestri.",
+    1,
+  ],
+  [
+    "governance",
+    "Tata Kelola Organisasi",
+    10,
+    0,
+    "+",
+    "Tata kelola kelembagaan yang terstruktur melalui Pembina, Pengawas, dan Pengurus.",
+    2,
+  ],
+  [
+    "programs",
+    "Program dan Kegiatan",
+    25,
+    0,
+    "+",
+    "Inisiatif agroforestri, konservasi, pelatihan, dan penguatan ekonomi komunitas.",
+    3,
+  ],
+  [
+    "recognition",
+    "Pengakuan & Apresiasi",
+    1000,
+    0,
+    "+",
+    "Penghargaan, sertifikasi, dan apresiasi kelembagaan atas program Wanatera.",
+    4,
+  ],
+  [
+    "achievement",
+    "Pencapaian",
+    0,
+    0,
+    "",
+    "Capaian utama dan hasil terukur bersama petani serta mitra konsorsium.",
+    5,
+  ],
+  [
+    "outreach",
+    "Jangkauan",
+    0,
+    0,
+    "",
+    "Komunitas, jaringan mitra, dan pemangku kepentingan yang dijangkau melalui program.",
+    6,
+  ],
+];
+
+export async function migrateStatisticsIfNeeded(db: SeedDbExecutor): Promise<void> {
+  const renames: {
+    oldKey: string;
+    newKey: string;
+    label: string;
+    description: string;
+    sortOrder: number;
+  }[] = [
+    {
+      oldKey: "regions",
+      newKey: "governance",
+      label: "Tata Kelola Organisasi",
+      description:
+        "Tata kelola kelembagaan yang terstruktur melalui Pembina, Pengawas, dan Pengurus.",
+      sortOrder: 2,
+    },
+    {
+      oldKey: "trees",
+      newKey: "recognition",
+      label: "Pengakuan & Apresiasi",
+      description: "Penghargaan, sertifikasi, dan apresiasi kelembagaan atas program Wanatera.",
+      sortOrder: 4,
+    },
+  ];
+
+  for (const r of renames) {
+    const oldRow = await db.get<{ id: number }>("SELECT id FROM statistics WHERE key = ? LIMIT 1", [
+      r.oldKey,
+    ]);
+    const newRow = await db.get<{ id: number }>("SELECT id FROM statistics WHERE key = ? LIMIT 1", [
+      r.newKey,
+    ]);
+    if (oldRow && !newRow) {
+      await db.run(
+        `UPDATE statistics
+         SET key = ?, label = ?, description = ?, sort_order = ?
+         WHERE key = ?`,
+        [r.newKey, r.label, r.description, r.sortOrder, r.oldKey]
+      );
+    }
+  }
+
+  for (const s of DEFAULT_STATISTICS.filter((item) =>
+    ["achievement", "outreach"].includes(item[0])
+  )) {
+    await db.run(
+      `INSERT INTO statistics (key, label, value, start_value, suffix, description, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(key) DO NOTHING`,
+      s
+    );
+  }
+}
+
 export async function seedDatabaseIfNeeded(
   db: SeedDbExecutor,
   hashPassword: (pw: string) => string
@@ -434,45 +545,7 @@ export async function seedDatabaseIfNeeded(
   }
 
   if ((await getCount(db, "statistics")) === 0) {
-    const stats = [
-      [
-        "farmers",
-        "Petani yang Dijangkau",
-        500,
-        1,
-        "+",
-        "Petani kecil dan anggota kelompok tani dalam jaringan edukasi agroforestri.",
-        1,
-      ],
-      [
-        "regions",
-        "Wilayah Pendampingan",
-        10,
-        0,
-        "+",
-        "Desa dan lanskap prioritas penyangga hutan yang didampingi secara bertahap.",
-        2,
-      ],
-      [
-        "programs",
-        "Program dan Kegiatan",
-        25,
-        0,
-        "+",
-        "Inisiatif agroforestri, konservasi, pelatihan, dan penguatan ekonomi komunitas.",
-        3,
-      ],
-      [
-        "trees",
-        "Pohon yang Didukung untuk Ditanam",
-        1000,
-        0,
-        "+",
-        "Bibit pohon asli dan tanaman penaung produktif untuk pemulihan ekosistem.",
-        4,
-      ],
-    ];
-    for (const s of stats) {
+    for (const s of DEFAULT_STATISTICS) {
       await db.run(
         `INSERT INTO statistics (key, label, value, start_value, suffix, description, sort_order)
          VALUES (?, ?, ?, ?, ?, ?, ?)

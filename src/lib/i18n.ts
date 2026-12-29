@@ -244,17 +244,29 @@ const STATS_EN: Record<string, { label: string; description: string }> = {
     label: "Farmers Reached",
     description: "Smallholder farmers and farmer group members within our agroforestry network.",
   },
-  regions: {
-    label: "Assisted Regions",
-    description: "Villages and priority forest-buffer landscapes supported progressively.",
+  governance: {
+    label: "Organization Governance",
+    description:
+      "Structured governance across the Board of Patrons, Board of Supervisors, and Board of Executives.",
   },
   programs: {
     label: "Programs & Activities",
     description: "Agroforestry, conservation, training, and community economy initiatives.",
   },
-  trees: {
-    label: "Trees Supported for Planting",
-    description: "Native tree seedlings and productive shade species for ecosystem recovery.",
+  recognition: {
+    label: "Recognition",
+    description:
+      "Awards, certifications, and institutional recognitions earned through Wanatera's programs.",
+  },
+  achievement: {
+    label: "Achievement",
+    description:
+      "Key milestones and measurable outcomes delivered with farmers and consortium partners.",
+  },
+  outreach: {
+    label: "Outreach",
+    description:
+      "Communities, partner networks, and stakeholders engaged across our initiatives.",
   },
 };
 

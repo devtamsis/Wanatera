@@ -97,15 +97,15 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {stats.map((stat, idx) => (
-              <ScrollReveal key={stat.id} variant="arc-card" delay={idx * 95}>
+              <ScrollReveal key={stat.id} variant="arc-card" delay={(idx % 3) * 95}>
                 <div className="group h-full rounded-[28px] bg-white border border-[#CFE0D2] p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:border-[#158051]/45 hover:shadow-[0_22px_46px_rgba(9,74,45,0.1)]">
                   <div>
                     <div className="flex items-center justify-between mb-6">
                       <span className="h-2.5 w-2.5 rounded-full bg-[#6ED31A]" />
                       <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5B7A6C]">
-                        0{idx + 1}
+                        {String(idx + 1).padStart(2, "0")}
                       </span>
                     </div>
                     <div className="text-[2.95rem] sm:text-[3.45rem] font-semibold tracking-[-0.03em] leading-none text-[#0D5E3A]">
