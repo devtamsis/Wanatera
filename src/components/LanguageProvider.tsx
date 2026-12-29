@@ -11,7 +11,7 @@ interface LanguageContextValue {
 }
 
 const LanguageContext = createContext<LanguageContextValue>({
-  lang: "id",
+  lang: "en",
   setLang: () => {},
   toggleLang: () => {},
 });

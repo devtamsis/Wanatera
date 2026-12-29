@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.meta_description,
       siteName: settings.site_name,
       type: "website",
-      locale: "id_ID",
+      locale: "en_US",
       images: settings.og_image ? [{ url: settings.og_image }] : [],
     },
     twitter: {
@@ -55,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${jakarta.variable} ${newsreader.variable}`}>
+    <html lang="en" className={`${jakarta.variable} ${newsreader.variable}`}>
       <body className="antialiased bg-[var(--canvas)] text-[var(--ink)]">
         {children}
       </body>

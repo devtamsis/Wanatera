@@ -17,7 +17,7 @@ export type Locale = "id" | "en";
 export const LANG_COOKIE = "wanatera_lang";
 
 export function normalizeLocale(value?: string | null): Locale {
-  return value === "en" ? "en" : "id";
+  return value === "id" ? "id" : "en";
 }
 
 export function formatLocalizedDate(dateStr: string, lang: Locale): string {

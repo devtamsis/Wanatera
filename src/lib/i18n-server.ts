@@ -6,6 +6,6 @@ export async function getLocale(): Promise<Locale> {
     const store = await cookies();
     return normalizeLocale(store.get(LANG_COOKIE)?.value);
   } catch {
-    return "id";
+    return "en";
   }
 }
