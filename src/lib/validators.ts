@@ -58,12 +58,6 @@ export const programSchema = z
   })
   .refine((d) => d.title.length >= 3 || d.title_en.length >= 3, {
     message: "Judul program wajib diisi (minimal 3 karakter)",
-  })
-  .refine((d) => d.summary.length >= 10 || d.summary_en.length >= 10, {
-    message: "Ringkasan program minimal 10 karakter",
-  })
-  .refine((d) => d.content.length >= 20 || d.content_en.length >= 20, {
-    message: "Deskripsi lengkap program minimal 20 karakter",
   });
 
 export const policySchema = z

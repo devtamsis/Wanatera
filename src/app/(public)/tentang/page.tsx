@@ -125,7 +125,7 @@ export default async function TentangPage() {
       </section>
 
       {/* Sejarah Organisasi */}
-      <section className="py-20 sm:py-26 bg-white">
+      <section id="kegiatan-utama" className="py-20 sm:py-26 bg-white">
         <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-10">
           <ScrollReveal>
             <div className="max-w-2xl mb-14">

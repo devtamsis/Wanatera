@@ -77,18 +77,37 @@ export default async function ProgramDetailPage({
 
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
             <div className="lg:col-span-8 space-y-8">
-              <div className="aspect-[16/10] overflow-hidden rounded-3xl border border-[var(--border-natural)] shadow-md">
-                <img
-                  src={program.image_url || "/images/program-agroforestry.jpg"}
-                  alt={program.title}
-                  className="h-full w-full object-cover"
-                />
+              <div className="aspect-[16/10] overflow-hidden rounded-3xl border border-[var(--border-natural)] bg-gradient-to-br from-[#094A2D] via-[#0D5E3A] to-[#158051] shadow-md">
+                {program.image_url ? (
+                  <img
+                    src={program.image_url}
+                    alt={program.title}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center">
+                    <img
+                      src="/images/logo-wanatera-mark.png"
+                      alt="Wanatera"
+                      className="h-16 w-auto opacity-85"
+                    />
+                    <span className="text-[13px] font-semibold uppercase tracking-[0.18em] text-[#CBEAD5]">
+                      {isEn ? "Photo Coming Soon" : "Foto Menyusul"}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-5 text-[16.5px] leading-[1.85] text-[var(--ink)]">
-                {paragraphs.map((p, idx) => (
-                  <p key={idx}>{p}</p>
-                ))}
+                {paragraphs.length > 0 ? (
+                  paragraphs.map((p, idx) => <p key={idx}>{p}</p>)
+                ) : (
+                  <div className="rounded-2xl border border-[#CFE0D2] bg-white px-6 py-8 text-[15px] italic text-[#4E5E56]">
+                    {isEn
+                      ? "Detailed summary and documentation for this program will be updated soon."
+                      : "Ringkasan dan dokumentasi lengkap program ini akan segera diperbarui."}
+                  </div>
+                )}
               </div>
             </div>
 

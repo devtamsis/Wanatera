@@ -11,9 +11,9 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Program Kerja",
+  title: "Programs & Activities",
   description:
-    "Lima program kerja resmi Yayasan Wanatani Sejahtera Indonesia (Wanatera): Penanaman untuk Pemulihan Kawasan Hutan, Peningkatan Kapasitas Petani, Penguatan Kelembagaan Kelompok Tani, Fasilitasi Akses Pasar Komoditas, dan Mendorong Praktik Agroforestri Berkelanjutan.",
+    "Field programs, farmer field schools, multi-stakeholder forums, and partner visits carried out by Yayasan Wanatani Sejahtera Indonesia (Wanatera).",
 };
 
 export default async function ProgramListPage() {
@@ -27,13 +27,13 @@ export default async function ProgramListPage() {
         eyebrow={isEn ? "Official Programs" : "Program Resmi Wanatera"}
         title={
           isEn
-            ? "Structured Programs for Thriving Forests & Prosperous Farmers"
-            : "Program Terstruktur untuk Hutan Lestari & Petani Sejahtera"
+            ? "Programs & Field Initiatives for Sustainable Agroforestry"
+            : "Program & Kegiatan Lapangan untuk Agroforestri Berkelanjutan"
         }
         description={
           isEn
-            ? "Five structured programs advancing forest restoration, farmer capacity, institutional resilience, commodity market access, and climate-resilient agroforestry."
-            : "Lima program terstruktur Yayasan Wanatani Sejahtera Indonesia (Wanatera) dalam memulihkan kawasan hutan, memperkuat kelembagaan tani, dan meningkatkan pendapatan petani kecil."
+            ? "Real field schools, sustainability forums, stakeholder meetings, and partner visits conducted by Yayasan Wanatani Sejahtera Indonesia (Wanatera)."
+            : "Rangkaian sekolah lapang petani, forum keberlanjutan, pertemuan pemangku kepentingan, dan kunjungan mitra Yayasan Wanatani Sejahtera Indonesia (Wanatera)."
         }
         breadcrumbLabel={isEn ? "Programs" : "Program"}
         imageUrl="/images/field-mentoring.jpg"
@@ -47,15 +47,28 @@ export default async function ProgramListPage() {
               <ScrollReveal key={program.id}>
                 <article className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[var(--border-natural)] bg-[var(--cream)]/45 shadow-sm lg:grid-cols-12 transition-all hover:shadow-lg hover:bg-white">
                   <div
-                    className={`lg:col-span-6 aspect-[16/10] lg:aspect-auto min-h-[280px] overflow-hidden bg-[var(--forest-deep)] ${
+                    className={`lg:col-span-6 aspect-[16/10] lg:aspect-auto min-h-[280px] overflow-hidden bg-gradient-to-br from-[#094A2D] via-[#0D5E3A] to-[#158051] ${
                       reverse ? "lg:order-2" : ""
                     }`}
                   >
-                    <img
-                      src={program.image_url || "/images/program-agroforestry.jpg"}
-                      alt={program.title}
-                      className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
-                    />
+                    {program.image_url ? (
+                      <img
+                        src={program.image_url}
+                        alt={program.title}
+                        className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center">
+                        <img
+                          src="/images/logo-wanatera-mark.png"
+                          alt="Wanatera"
+                          className="h-14 w-auto opacity-85"
+                        />
+                        <span className="text-[12px] font-semibold uppercase tracking-[0.18em] text-[#CBEAD5]">
+                          {isEn ? "Photo Coming Soon" : "Foto Menyusul"}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <div
                     className={`lg:col-span-6 p-7 sm:p-11 flex flex-col justify-between ${
@@ -75,7 +88,11 @@ export default async function ProgramListPage() {
                         {program.title}
                       </h2>
                       <p className="mt-4 text-[16px] leading-[1.75] text-[var(--ink-muted)]">
-                        {program.summary}
+                        {program.summary || (
+                          <span className="italic opacity-75">
+                            {isEn ? "Summary will be updated soon." : "Ringkasan akan segera diperbarui."}
+                          </span>
+                        )}
                       </p>
                       {program.location && (
                         <div className="mt-5 inline-flex items-center gap-2 text-[13.5px] font-medium text-[var(--forest)]">

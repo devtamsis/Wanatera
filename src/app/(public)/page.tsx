@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import {
+  getAboutContent,
   getArticles,
   getDocumentation,
   getHomeContent,
@@ -29,8 +30,9 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const lang = await getLocale();
-  const [rawHome, rawStats, rawPrograms, docs, rawArticles] = await Promise.all([
+  const [rawHome, about, rawStats, rawPrograms, docs, rawArticles] = await Promise.all([
     getHomeContent(lang),
+    getAboutContent(lang),
     getStatistics(),
     getPrograms(true),
     getDocumentation(),
@@ -261,20 +263,33 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-7 md:grid-cols-2">
               {programs.map((program, idx) => (
-                <ScrollReveal key={program.id} variant="arc-card" delay={(idx % 3) * 105}>
+                <ScrollReveal key={program.id} variant="arc-card" delay={(idx % 2) * 105}>
                   <Link
                     href={`/program/${program.slug}`}
                     className="group flex h-full flex-col overflow-hidden rounded-[28px] bg-white border border-[#CFE0D2] p-3 transition-all duration-300 hover:-translate-y-1.5 hover:border-[#158051]/45 hover:shadow-[0_24px_48px_rgba(9,74,45,0.12)]"
                   >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-[#0D5E3A]">
-                      <img
-                        src={program.image_url || "/images/program-agroforestry.jpg"}
-                        alt={program.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                      />
+                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[22px] bg-gradient-to-br from-[#094A2D] via-[#0D5E3A] to-[#158051]">
+                      {program.image_url ? (
+                        <img
+                          src={program.image_url}
+                          alt={program.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 p-6 text-center">
+                          <img
+                            src="/images/logo-wanatera-mark.png"
+                            alt="Wanatera"
+                            className="h-12 w-auto opacity-85"
+                          />
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#CBEAD5]">
+                            {isEn ? "Photo Coming Soon" : "Foto Menyusul"}
+                          </span>
+                        </div>
+                      )}
                       <div className="absolute bottom-0 left-0 rounded-tr-[20px] bg-white pt-2.5 pr-4 pb-1 pl-2">
                         <span className="inline-block rounded-full bg-[#6ED31A] px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#094A2D]">
                           Program {program.number_label}
@@ -290,7 +305,11 @@ export default async function HomePage() {
                         {program.title}
                       </h3>
                       <p className="mt-2.5 flex-1 text-[14.5px] leading-[1.68] text-[#456053]">
-                        {program.summary}
+                        {program.summary || (
+                          <span className="italic opacity-75">
+                            {isEn ? "Summary will be updated soon." : "Ringkasan akan segera diperbarui."}
+                          </span>
+                        )}
                       </p>
                       <div className="mt-6 pt-4 border-t border-[#E3EFE4] flex items-center justify-between">
                         <span className="text-[13.5px] font-bold text-[#0D5E3A]">
@@ -387,15 +406,15 @@ export default async function HomePage() {
                     <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#158051]">
                       {isEn ? "Our Works • Five Official Initiatives" : "Our Works • Lima Inisiatif Resmi"}
                     </p>
-                    {programs.slice(0, 5).map((item, i) => (
-                      <ScrollReveal key={item.id} variant="slide-left" delay={80 + i * 65}>
+                    {about.history_milestones.slice(0, 5).map((item, i) => (
+                      <ScrollReveal key={`${item.year}-${i}`} variant="slide-left" delay={80 + i * 65}>
                         <Link
-                          href={`/program/${item.slug}`}
+                          href="/tentang#kegiatan-utama"
                           className="group flex items-center justify-between gap-3 rounded-[20px] bg-white border border-[#CBE0CF] px-4.5 py-3.5 transition-all hover:border-[#158051]/45 hover:shadow-sm"
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6ED31A] text-[12px] font-extrabold text-[#094A2D]">
-                              {item.number_label}
+                              {item.year || String(i + 1).padStart(2, "0")}
                             </span>
                             <div className="min-w-0">
                               <h3 className="text-[14px] font-bold text-[#094A2D] group-hover:text-[#158051] leading-snug">
