@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { getDocumentation } from "@/lib/content";
 import { dbRun, logActivity } from "@/lib/db";
-import { resolveMediaUrls } from "@/lib/media";
+import { extractGoogleDriveId, extractYouTubeId, resolveMediaUrls } from "@/lib/media";
 import { syncBilingualPair } from "@/lib/translate";
 import { documentationSchema } from "@/lib/validators";
 
@@ -40,10 +40,16 @@ export async function POST(req: Request) {
       }),
     ]);
 
+    const detectedSource = extractGoogleDriveId(parsed.data.media_url)
+      ? "gdrive"
+      : extractYouTubeId(parsed.data.media_url)
+      ? "youtube"
+      : parsed.data.source_type;
+
     const resolved = resolveMediaUrls(
       parsed.data.media_url,
       parsed.data.media_type,
-      parsed.data.source_type
+      detectedSource
     );
     const finalThumb = parsed.data.thumbnail_url || resolved.thumbnailUrl || "";
 
@@ -59,7 +65,7 @@ export async function POST(req: Request) {
         descSync.id,
         descSync.en,
         parsed.data.media_type,
-        parsed.data.source_type,
+        detectedSource,
         parsed.data.media_url,
         finalThumb,
         parsed.data.event_date || "",

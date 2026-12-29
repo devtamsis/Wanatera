@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Film, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CheckCircle2, Film, Image as ImageIcon, Link2, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
 import { AdminLangBar } from "@/components/admin/AdminLangBar";
 import type { DocumentationItem, MediaSourceType, MediaType } from "@/lib/types";
-import { resolveMediaUrls } from "@/lib/media";
+import { extractGoogleDriveId, extractYouTubeId, resolveMediaUrls } from "@/lib/media";
 
 const CATEGORIES: [string, string][] = [
   ["Kegiatan Petani", "Farmer Activities"],
@@ -148,31 +148,58 @@ export default function AdminDokumentasiPage() {
             Mendukung upload foto/video, URL, YouTube, dan Google Drive (ID & EN).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditLang("en");
-            setForm({
-              title: "",
-              title_en: "",
-              category: CATEGORIES[0][0],
-              category_en: CATEGORIES[0][1],
-              description: "",
-              description_en: "",
-              media_type: "image",
-              source_type: "upload",
-              media_url: "",
-              thumbnail_url: "",
-              event_date: new Date().toISOString().slice(0, 10),
-              location: "",
-              location_en: "",
-              sort_order: items.length + 1,
-            });
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#1B4332] px-5 py-3 text-[13.5px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
-        >
-          <Plus className="h-4 w-4" /> Tambah Dokumentasi
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setEditLang("en");
+              setForm({
+                title: "",
+                title_en: "",
+                category: CATEGORIES[0][0],
+                category_en: CATEGORIES[0][1],
+                description: "",
+                description_en: "",
+                media_type: "image",
+                source_type: "gdrive",
+                media_url: "",
+                thumbnail_url: "",
+                event_date: new Date().toISOString().slice(0, 10),
+                location: "",
+                location_en: "",
+                sort_order: items.length + 1,
+              });
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#1B4332] bg-white px-4 py-3 text-[13.5px] font-bold text-[#1B4332] hover:bg-[#EEF6F0] cursor-pointer"
+          >
+            <Link2 className="h-4 w-4" /> Tambah Link Drive
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditLang("en");
+              setForm({
+                title: "",
+                title_en: "",
+                category: CATEGORIES[0][0],
+                category_en: CATEGORIES[0][1],
+                description: "",
+                description_en: "",
+                media_type: "image",
+                source_type: "upload",
+                media_url: "",
+                thumbnail_url: "",
+                event_date: new Date().toISOString().slice(0, 10),
+                location: "",
+                location_en: "",
+                sort_order: items.length + 1,
+              });
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1B4332] px-5 py-3 text-[13.5px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
+          >
+            <Plus className="h-4 w-4" /> Tambah Dokumentasi
+          </button>
+        </div>
       </div>
 
       {status && (
@@ -332,23 +359,53 @@ export default function AdminDokumentasiPage() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-[12px] font-semibold">
+            <div className="space-y-2.5">
+              <label className="block text-[12px] font-semibold">
                 {form.source_type === "gdrive"
-                  ? "Tautan Share Google Drive (akses 'Anyone with the link')"
+                  ? "Link File Google Drive (Foto / Video)"
                   : form.source_type === "youtube"
                   ? "URL Video YouTube"
                   : form.media_type === "video"
-                  ? "Upload Video MP4/WebM atau URL"
-                  : "Upload Foto JPG/PNG/WebP atau URL"}
+                  ? "Upload Video MP4/WebM atau URL / Link Google Drive"
+                  : "Upload Foto JPG/PNG/WebP atau URL / Link Google Drive"}
               </label>
+
+              {form.source_type === "gdrive" && (
+                <div className="rounded-xl border border-[#BBD4C1] bg-[#EEF6F0] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#1B4332]">
+                  <p className="font-bold">Cara memakai link Google Drive:</p>
+                  <p>
+                    1. Klik kanan file di Drive → <strong>Bagikan</strong> → pilih{" "}
+                    <strong>&ldquo;Siapa saja yang memiliki link&rdquo;</strong> (Viewer).
+                  </p>
+                  <p>
+                    2. Salin link file (format <code>https://drive.google.com/file/d/.../view</code>)
+                    lalu tempel di kolom di bawah.
+                  </p>
+                </div>
+              )}
+
               <MediaUploader
                 accept={form.media_type === "video" ? "video/mp4,video/webm" : "image/*"}
                 kindHint={form.media_type === "video" ? "video" : "image"}
                 label={form.media_type === "video" ? "Unggah Video" : "Unggah Foto"}
                 value={form.media_url || ""}
-                onChange={(url) => setForm({ ...form, media_url: url })}
+                onChange={(url) => {
+                  const autoSource: MediaSourceType = extractGoogleDriveId(url)
+                    ? "gdrive"
+                    : extractYouTubeId(url)
+                    ? "youtube"
+                    : form.source_type || "url";
+                  setForm({ ...form, media_url: url, source_type: autoSource });
+                }}
               />
+
+              {form.media_url &&
+                form.media_url.includes("drive.google.com/drive/folders/") && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-800">
+                    Link yang Anda tempel adalah <strong>link folder</strong>. Untuk tampil di galeri,
+                    gunakan <strong>link file</strong> individual (<code>/file/d/.../view</code>).
+                  </p>
+                )}
             </div>
 
             <textarea

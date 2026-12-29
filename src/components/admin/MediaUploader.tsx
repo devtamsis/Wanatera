@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { Loader2, Upload, FileText, Image as ImageIcon, Film } from "lucide-react";
+import { extractGoogleDriveId, resolveMediaUrls } from "@/lib/media";
 
 interface MediaUploaderProps {
   accept?: string;
@@ -46,6 +47,14 @@ export function MediaUploader({
   };
 
   const Icon = kindHint === "pdf" ? FileText : kindHint === "video" ? Film : ImageIcon;
+  const resolvedPreview = value
+    ? resolveMediaUrls(
+        value,
+        kindHint === "video" ? "video" : "image",
+        extractGoogleDriveId(value) ? "gdrive" : "url"
+      )
+    : null;
+  const imagePreviewUrl = resolvedPreview?.thumbnailUrl || resolvedPreview?.displayUrl || value;
 
   return (
     <div className="space-y-2">
@@ -89,7 +98,18 @@ export function MediaUploader({
 
       {value && kindHint === "image" && (
         <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-[#D8DCD6] bg-[#F8F5EE]">
-          <img src={value} alt="Pratinjau" className="h-full w-full object-cover" />
+          <img src={imagePreviewUrl} alt="Pratinjau" className="h-full w-full object-cover" />
+        </div>
+      )}
+      {value && kindHint === "video" && resolvedPreview?.isIframe && (
+        <div className="aspect-video max-w-xs overflow-hidden rounded-xl border border-[#D8DCD6] bg-black">
+          <iframe
+            src={resolvedPreview.embedUrl}
+            title="Pratinjau video"
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
         </div>
       )}
       {value && kindHint === "pdf" && (
