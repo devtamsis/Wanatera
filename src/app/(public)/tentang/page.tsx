@@ -33,7 +33,7 @@ export default async function TentangPage() {
         title={about.profile_title}
         description={about.profile_intro}
         breadcrumbLabel={isEn ? "About" : "Tentang"}
-        imageUrl={about.profile_image || "/images/about-community.jpg"}
+        imageUrl={about.profile_image || "/images/field-training.jpg"}
       />
 
       {/* Profil Yayasan */}
@@ -141,7 +141,7 @@ export default async function TentangPage() {
             </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {about.history_milestones.map((ms, idx) => (
               <ScrollReveal key={`${ms.year}-${idx}`} delay={idx * 90}>
                 <div className="relative h-full rounded-3xl border border-[var(--border-natural)] bg-[var(--cream)]/60 p-7 flex flex-col">

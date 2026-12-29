@@ -263,17 +263,28 @@ export default function AdminKontakPage() {
       </div>
 
       <div className="rounded-3xl border border-[#DFDDD3] bg-white p-6 sm:p-7 space-y-4">
-        <div className="flex items-center justify-between border-b border-[#EFECE4] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE4] pb-3">
           <h2 className="font-serif text-xl text-[#102A1F]">
             Customer Service & FAQ ({editLang === "en" ? "English" : "Indonesia"})
           </h2>
-          <button
-            type="button"
-            onClick={addFaq}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#EEF3EF] px-3 py-1.5 text-[12.5px] font-semibold text-[#1B4332] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" /> Tambah FAQ
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 rounded-full border border-[#BBD4C1] bg-[#EEF6F0] px-3.5 py-1.5 text-[12px] font-bold text-[#1B4332] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dataId.cs_widget_enabled !== false}
+                onChange={(e) => setSharedField("cs_widget_enabled", e.target.checked)}
+                className="h-4 w-4 accent-[#1B4332]"
+              />
+              <span>Tampilkan Widget CS di Sudut Kanan Bawah</span>
+            </label>
+            <button
+              type="button"
+              onClick={addFaq}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#EEF3EF] px-3 py-1.5 text-[12.5px] font-semibold text-[#1B4332] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" /> Tambah FAQ
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

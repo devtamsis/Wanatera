@@ -31,7 +31,7 @@ export default async function KontakPage() {
   return (
     <div className="bg-[var(--cream)]/35 min-h-screen">
       <PageHero
-        eyebrow={isEn ? "FOR YOU! • Contact" : "FOR YOU! • Kontak"}
+        eyebrow={isEn ? "Official Contact" : "Kontak Resmi"}
         title={isEn ? "Contact Our Foundation" : "Hubungi Yayasan Kami"}
         description={
           isEn

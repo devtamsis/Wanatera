@@ -51,15 +51,15 @@ const PREVIEW_DETAILS: Record<
       ],
     },
     "/program": {
-      eyebrow: "Our Works • 5 Program Kerja",
+      eyebrow: "Program Kerja",
       description:
         "Program terstruktur bersama petani kecil di Indonesia melalui pelatihan, pendampingan, penguatan kapasitas, penanaman, dan akses pasar.",
       links: [
-        { label: "01. Planting for Forest Areas Restoration", href: "/program/planting-for-forest-areas-restoration" },
-        { label: "02. Capacity Building for Farmers", href: "/program/capacity-building-for-farmers" },
-        { label: "03. Institutional Strengthening for Farmer Groups", href: "/program/institutional-strengthening-for-farmer-groups" },
-        { label: "04. Facilitation of Commodity Market Access", href: "/program/facilitation-of-commodity-market-access" },
-        { label: "05. Promoting Sustainable Agroforestry Practices", href: "/program/promoting-sustainable-agroforestry-practices" },
+        { label: "01. Penanaman untuk Pemulihan Kawasan Hutan", href: "/program/planting-for-forest-areas-restoration" },
+        { label: "02. Peningkatan Kapasitas Petani", href: "/program/capacity-building-for-farmers" },
+        { label: "03. Penguatan Kelembagaan Kelompok Tani", href: "/program/institutional-strengthening-for-farmer-groups" },
+        { label: "04. Fasilitasi Akses Pasar Komoditas", href: "/program/facilitation-of-commodity-market-access" },
+        { label: "05. Mendorong Praktik Agroforestri Berkelanjutan", href: "/program/promoting-sustainable-agroforestry-practices" },
       ],
     },
     "/kebijakan": {
@@ -105,7 +105,7 @@ const PREVIEW_DETAILS: Record<
       ],
     },
     "/program": {
-      eyebrow: "Our Works • 5 Core Programs",
+      eyebrow: "Programs • 5 Core Programs",
       description:
         "Structured programs with smallholder farmers in Indonesia covering training, mentoring, capacity building, planting, and market access.",
       links: [

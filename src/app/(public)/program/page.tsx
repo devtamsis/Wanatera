@@ -11,9 +11,9 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Our Works — Program Kerja",
+  title: "Program Kerja",
   description:
-    "Lima program kerja utama Wanatani Sejahtera Indonesia (Wanatera): Planting for Forest Areas Restoration, Capacity Building for Farmers, Institutional Strengthening for Farmer Groups, Facilitation of Commodity Market Access, dan Promoting Sustainable Agroforestry Practices.",
+    "Lima program kerja resmi Yayasan Wanatani Sejahtera Indonesia (Wanatera): Penanaman untuk Pemulihan Kawasan Hutan, Peningkatan Kapasitas Petani, Penguatan Kelembagaan Kelompok Tani, Fasilitasi Akses Pasar Komoditas, dan Mendorong Praktik Agroforestri Berkelanjutan.",
 };
 
 export default async function ProgramListPage() {
@@ -24,7 +24,7 @@ export default async function ProgramListPage() {
   return (
     <div className="bg-[#F2F7F1]">
       <PageHero
-        eyebrow={isEn ? "Our Works • Core Programs" : "Our Works • Program Kerja"}
+        eyebrow={isEn ? "Official Programs" : "Program Resmi Wanatera"}
         title={
           isEn
             ? "Structured Programs for Thriving Forests & Prosperous Farmers"
@@ -32,11 +32,11 @@ export default async function ProgramListPage() {
         }
         description={
           isEn
-            ? "Wanatera, together with its consortium partners, has been implementing community empowerment initiatives for forest farmers across five structured programs."
-            : "Wanatera, bersama mitra konsorsiumnya, telah melaksanakan berbagai inisiatif pemberdayaan masyarakat bagi petani hutan melalui lima program terstruktur."
+            ? "Five structured programs advancing forest restoration, farmer capacity, institutional resilience, commodity market access, and climate-resilient agroforestry."
+            : "Lima program terstruktur Yayasan Wanatani Sejahtera Indonesia (Wanatera) dalam memulihkan kawasan hutan, memperkuat kelembagaan tani, dan meningkatkan pendapatan petani kecil."
         }
         breadcrumbLabel={isEn ? "Programs" : "Program"}
-        imageUrl="/images/program-agroforestry.jpg"
+        imageUrl="/images/field-mentoring.jpg"
       />
 
       <section className="py-20 sm:py-26">

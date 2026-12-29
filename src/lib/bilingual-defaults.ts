@@ -29,20 +29,20 @@ export const DEFAULT_HOME_CONTENT_EN_OVERRIDE: Partial<HomeSectionContent> = {
     "It runs non-commercial activities, such as training, mentoring, and capacity building, which complement the commercial offtake and planting activities carried out by local farmers.",
     "Together with its consortium partners, Wanatera has been implementing community empowerment initiatives for forest farmers to restore landscapes and grow rural income.",
   ],
-  programs_eyebrow: "OUR WORKS",
+  programs_eyebrow: "PROGRAMS",
   programs_title: "Five Core Programs for Landscape Restoration & Farmers",
   programs_description:
-    "Wanatera, together with its consortium partners, has been implementing community empowerment initiatives for forest farmers through five structured programs.",
+    "Five structured programs by Yayasan Wanatani Sejahtera Indonesia (Wanatera) restoring forest areas, strengthening farmer institutions, and growing smallholder incomes.",
   wanatani_eyebrow: "AGROFORESTRY / WANATERA",
   wanatani_title: "Wanatera: Harmony Between Nature and Life.",
   wanatani_paragraphs: [
     "Agroforestry is a land-management approach that integrates woody trees with agricultural crops and surrounding ecological components.",
     "This system strengthens land productivity, preserves soil fertility, builds climate resilience, and sustains farmers' livelihoods over the long term.",
   ],
-  farmer_eyebrow: "FARMER EMPOWERMENT",
+  farmer_eyebrow: "OUR WORKS • FARMER EMPOWERMENT",
   farmer_title: "Empowered Farmers, Protected Landscapes.",
   farmer_paragraphs: [
-    "We believe smallholder farmers are central stewards of Indonesia's forests and landscapes.",
+    "Wanatera, together with its consortium partners, has been implementing community empowerment initiatives for forest farmers.",
     "Through Training, Mentoring, Capacity Building, offtake systems, and fair market access, farmers are equipped to cultivate their land productively and sustainably.",
   ],
   gallery_eyebrow: "FIELD DOCUMENTATION",
@@ -70,33 +70,39 @@ export const DEFAULT_ABOUT_CONTENT_EN_OVERRIDE: Partial<AboutPageContent> = {
     'Guided by "Empowering People Restoring Landscapes", Wanatera, together with its consortium partners, has been implementing community empowerment initiatives for forest farmers.',
     "Through multi-stakeholder partnerships with government, donors, and the private sector, Wanatera advances climate-resilient agroforestry while facilitating access to resources, financing, and fair markets.",
   ],
-  history_title: "Commitments & Core Pillars",
+  history_title: "Our Works — Forest Farmer Empowerment Initiatives",
   history_intro:
-    "Building a collaborative ecosystem that connects forest area restoration with the prosperity of smallholder farmers in Indonesia.",
+    "Wanatera, together with its consortium partners, has been implementing community empowerment initiatives for forest farmers.",
   history_milestones: [
     {
       year: "01",
-      title: "Training",
+      title: "Planting for forest areas restoration",
       description:
-        "Technical grounding in sustainable cultivation, land stewardship, and agroforestry practices for local farmers.",
+        "Supporting native tree planting with local farmers to restore forest areas and degraded landscapes.",
     },
     {
       year: "02",
-      title: "Mentoring",
+      title: "Capacity building for farmers",
       description:
-        "Continuous on-the-ground accompaniment to ensure best-practice adoption and stronger farmer groups.",
+        "Technical training, mentoring, and knowledge sharing to strengthen smallholder farmers' practices.",
     },
     {
       year: "03",
-      title: "Capacity Building",
+      title: "Institutional strengthening for farmer groups",
       description:
-        "Strengthening farmer institutions, organizational governance, and readiness to access resources and financing.",
+        "Strengthening farmer group governance to access resources, financing, and long-term partnerships.",
     },
     {
       year: "04",
-      title: "Planting & Market Access",
+      title: "Facilitation of commodity market access",
       description:
-        "Supporting forest restoration planting while facilitating fair commodity market access and offtake systems.",
+        "Connecting local farmers' harvests with fair markets through dependable offtake systems.",
+    },
+    {
+      year: "05",
+      title: "Promoting sustainable agroforestry practices",
+      description:
+        "Advancing climate-resilient agroforestry systems that sustain landscapes and grow farmer income.",
     },
   ],
   vision:
@@ -178,7 +184,8 @@ const NAV_EN_MAP: Record<string, string> = {
   TENTANG: "ABOUT",
   PROGRAM: "PROGRAMS",
   KEBIJAKAN: "POLICIES",
-  "FOR YOU!": "FOR YOU!",
+  "FOR YOU!": "OTHERS",
+  "LAIN-LAIN": "OTHERS",
   Dokumentasi: "Documentation",
   Kontak: "Contact",
   "Sosial Media": "Social Media",
@@ -501,6 +508,8 @@ const SOCIAL_DESC_EN_MAP: Record<string, string> = {
     "Short educational videos covering organic composting tips, native Indonesian trees, and life with our conservation field team.",
   youtube:
     "Short documentaries, agroforestry webinar recordings, sustainable farming tutorials, and inspiring stories from assisted villages.",
+  linkedin:
+    "Official LinkedIn page of Yayasan Wanatani Sejahtera Indonesia (Wanatera): institutional updates, partnerships, and program insights.",
 };
 
 export const BILINGUAL_COLUMNS: [string, string][] = [
@@ -794,7 +803,16 @@ export async function migrateBilingualCmsIfNeeded(db: SeedDbExecutor): Promise<v
     }
   }
 
-  // 9. social_links
+  // 9. social_links (ensure LinkedIn exists with empty URL until admin configures it)
+  await db.run(
+    `INSERT INTO social_links (platform, label, label_en, handle, url, description, description_en, is_active, sort_order)
+     VALUES ('linkedin', 'LinkedIn', 'LinkedIn', '', '', ?, ?, 0, 5)
+     ON CONFLICT(platform) DO NOTHING`,
+    [
+      "Halaman resmi LinkedIn Yayasan Wanatani Sejahtera Indonesia (Wanatera): kabar kelembagaan, kemitraan, dan dampak program.",
+      SOCIAL_DESC_EN_MAP.linkedin,
+    ]
+  );
   const socials = await db.all<{
     id: number;
     platform: string;

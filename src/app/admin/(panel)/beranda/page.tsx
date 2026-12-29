@@ -368,22 +368,59 @@ export default function AdminBerandaPage() {
             className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
           />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="mb-1 block text-[12.5px] font-semibold">Foto Utama Tentang</label>
+            <label className="mb-1 block text-[12.5px] font-semibold">Foto Introduction 1 (Utama)</label>
             <MediaUploader
               value={dataId.about_image_main}
               onChange={(url) => setSharedField("about_image_main", url)}
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12.5px] font-semibold">
-              Foto Wanatani / Agroforestri
-            </label>
+            <label className="mb-1 block text-[12.5px] font-semibold">Foto Introduction 2</label>
             <MediaUploader
-              value={dataId.wanatani_image}
-              onChange={(url) => setSharedField("wanatani_image", url)}
+              value={dataId.about_image_secondary}
+              onChange={(url) => setSharedField("about_image_secondary", url)}
             />
+          </div>
+          <div>
+            <label className="mb-1 block text-[12.5px] font-semibold">Foto Introduction 3</label>
+            <MediaUploader
+              value={dataId.about_image_tertiary}
+              onChange={(url) => setSharedField("about_image_tertiary", url)}
+            />
+          </div>
+        </div>
+        <div>
+          <label className="mb-1 block text-[12.5px] font-semibold">
+            Foto Wanatani / Agroforestri
+          </label>
+          <MediaUploader
+            value={dataId.wanatani_image}
+            onChange={(url) => setSharedField("wanatani_image", url)}
+          />
+        </div>
+        <div className="space-y-2">
+          <p className="text-[12.5px] font-semibold">
+            Foto Pemberdayaan Petani / Our Works (4 slot)
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[0, 1, 2, 3].map((slotIdx) => (
+              <div key={slotIdx}>
+                <label className="mb-1 block text-[11.5px] text-[#4E5E56]">
+                  Foto Pemberdayaan Petani #{slotIdx + 1}
+                </label>
+                <MediaUploader
+                  value={dataId.farmer_images?.[slotIdx] || ""}
+                  onChange={(url) => {
+                    const next = [...(dataId.farmer_images || ["", "", "", ""])];
+                    while (next.length < 4) next.push("");
+                    next[slotIdx] = url;
+                    setSharedField("farmer_images", next);
+                  }}
+                />
+              </div>
+            ))}
           </div>
         </div>
         <div>

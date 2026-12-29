@@ -57,14 +57,14 @@ export const DEFAULT_HOME_CONTENT: HomeSectionContent = {
     "Wanatera menjalankan kegiatan non-komersial, seperti pelatihan (training), pendampingan (mentoring), dan pengembangan kapasitas (capacity building), yang melengkapi kegiatan offtake komersial serta penanaman yang dilakukan oleh petani lokal.",
     "Bersama mitra konsorsiumnya, Wanatera melaksanakan berbagai inisiatif pemberdayaan masyarakat bagi petani hutan untuk memulihkan lanskap dan meningkatkan pendapatan petani.",
   ],
-  about_image_main: "/images/field-mentoring.jpg",
-  about_image_secondary: "/images/program-conservation.jpg",
+  about_image_main: "/images/field-training.jpg",
+  about_image_secondary: "/images/field-mentoring.jpg",
   about_image_tertiary: "/images/field-consortium.jpg",
   show_about: true,
-  programs_eyebrow: "OUR WORKS • PROGRAM KERJA",
+  programs_eyebrow: "PROGRAM KAMI",
   programs_title: "Lima Program Utama Pemulihan Lanskap & Petani",
   programs_description:
-    "Wanatera, bersama mitra konsorsiumnya, telah melaksanakan berbagai inisiatif pemberdayaan masyarakat bagi petani hutan melalui lima program terstruktur.",
+    "Lima program terstruktur Yayasan Wanatani Sejahtera Indonesia (Wanatera) dalam memulihkan kawasan hutan, memperkuat kelembagaan tani, dan meningkatkan pendapatan petani kecil.",
   show_programs: true,
   wanatani_eyebrow: "AGROFORESTRI / WANATERA",
   wanatani_title: "Wanatera: Harmoni Antara Alam dan Kehidupan.",
@@ -72,20 +72,20 @@ export const DEFAULT_HOME_CONTENT: HomeSectionContent = {
     "Agroforestri merupakan pendekatan pengelolaan lahan yang mengintegrasikan pepohonan dengan tanaman pertanian dan komponen lingkungan lainnya.",
     "Sistem ini mendukung produktivitas lahan, menjaga kesuburan tanah, tahan terhadap perubahan iklim, serta membantu meningkatkan pendapatan petani secara berkelanjutan.",
   ],
-  wanatani_image: "/images/program-agroforestry.jpg",
+  wanatani_image: "/images/field-cocoa.jpg",
   wanatani_diagram: "",
   show_wanatani: true,
-  farmer_eyebrow: "PEMBERDAYAAN PETANI",
+  farmer_eyebrow: "OUR WORKS • PEMBERDAYAAN PETANI",
   farmer_title: "Petani Berdaya, Lingkungan Terjaga.",
   farmer_paragraphs: [
-    "Kami percaya bahwa petani kecil adalah kunci dalam menjaga keberlanjutan hutan dan lanskap Indonesia.",
+    "Wanatera, bersama para mitra konsorsiumnya, melaksanakan inisiatif pemberdayaan masyarakat bagi petani hutan.",
     "Melalui pelatihan (Training), pendampingan (Mentoring), pengembangan kapasitas (Capacity Building), serta sistem offtake dan akses pasar yang adil, petani didorong mengelola lahan secara produktif dan ramah lingkungan.",
   ],
   farmer_images: [
-    "/images/program-farmers.jpg",
-    "/images/program-education.jpg",
-    "/images/program-economy.jpg",
-    "/images/about-community.jpg",
+    "/images/field-mentoring.jpg",
+    "/images/field-training.jpg",
+    "/images/field-consortium.jpg",
+    "/images/field-cocoa.jpg",
   ],
   show_farmer: true,
   gallery_eyebrow: "DOKUMENTASI LAPANGAN",
@@ -119,34 +119,40 @@ export const DEFAULT_ABOUT_CONTENT: AboutPageContent = {
     "Berpegang pada semboyan “Empowering People Restoring Landscapes”, Wanatera bersama mitra konsorsiumnya telah melaksanakan berbagai inisiatif pemberdayaan masyarakat bagi petani hutan.",
     "Melalui kemitraan multipihak bersama pemerintah, donor, sektor swasta, dan kelompok tani lokal, Wanatera mendorong praktik agroforestri yang tahan perubahan iklim sekaligus membuka akses sumber daya, pembiayaan, dan pasar yang adil.",
   ],
-  profile_image: "/images/field-mentoring.jpg",
-  history_title: "Komitmen & Langkah Strategis",
+  profile_image: "/images/field-training.jpg",
+  history_title: "Our Works — Inisiatif Pemberdayaan Petani Hutan",
   history_intro:
-    "Membangun ekosistem kolaborasi yang menghubungkan pemulihan kawasan hutan dengan kesejahteraan petani kecil di Indonesia.",
+    "Wanatera, bersama para mitra konsorsiumnya, melaksanakan inisiatif pemberdayaan masyarakat bagi petani hutan.",
   history_milestones: [
     {
       year: "01",
-      title: "Pelatihan (Training)",
+      title: "Penanaman untuk Pemulihan Kawasan Hutan",
       description:
-        "Pembekalan teknis budidaya berkelanjutan, manajemen lahan, dan pengetahuan agroforestri bagi petani lokal.",
+        "Planting for forest areas restoration — mendukung penanaman pohon asli bersama petani lokal untuk memulihkan kawasan hutan dan lahan terdegradasi.",
     },
     {
       year: "02",
-      title: "Pendampingan (Mentoring)",
+      title: "Peningkatan Kapasitas Petani",
       description:
-        "Pendampingan berkelanjutan di lapangan untuk memastikan penerapan praktik terbaik dan penguatan kelompok tani.",
+        "Capacity building for farmers — pelatihan teknis (training), pendampingan (mentoring), dan berbagi pengetahuan bagi petani kecil.",
     },
     {
       year: "03",
-      title: "Pengembangan Kapasitas (Capacity Building)",
+      title: "Penguatan Kelembagaan Kelompok Tani",
       description:
-        "Penguatan kelembagaan, tata kelola organisasi tani, serta kesiapan akses sumber daya dan pembiayaan.",
+        "Institutional strengthening for farmer groups — memperkuat tata kelola kelompok tani agar siap mengakses sumber daya dan pembiayaan.",
     },
     {
       year: "04",
-      title: "Penanaman & Pemasaran Hasil Panen",
+      title: "Fasilitasi Akses Pasar Komoditas",
       description:
-        "Mendukung kegiatan penanaman pemulihan hutan serta memfasilitasi akses pasar dan sistem offtake yang adil.",
+        "Facilitation of commodity market access — menjembatani hasil panen petani lokal ke pasar yang adil melalui sistem offtake.",
+    },
+    {
+      year: "05",
+      title: "Mendorong Praktik Agroforestri Berkelanjutan",
+      description:
+        "Promoting sustainable agroforestry practices — menerapkan sistem wanatani yang tahan terhadap perubahan iklim dan meningkatkan pendapatan lahan.",
     },
   ],
   vision:
@@ -207,6 +213,7 @@ export const DEFAULT_CONTACT_SETTINGS: ContactSettings = {
   cs_description:
     "Tim Wanatera siap menjawab pertanyaan seputar program agroforestri, kemitraan pemerintah/donor/sektor swasta, pelatihan petani, maupun informasi organisasi.",
   cs_response_time: "Maksimal 1–2 hari kerja",
+  cs_widget_enabled: true,
   faqs: [
     {
       question: "Bagaimana cara bermitra atau berkolaborasi dengan Wanatera?",
@@ -235,10 +242,10 @@ export const OFFICIAL_PROGRAMS = [
   [
     "planting-for-forest-areas-restoration",
     "01",
-    "Planting for Forest Areas Restoration",
+    "Penanaman untuk Pemulihan Kawasan Hutan",
     "Pemulihan Kawasan Hutan",
     "Penanaman untuk pemulihan kawasan hutan melalui spesies pohon lokal dan pendampingan perawatan berkelanjutan bersama masyarakat.",
-    `Planting for Forest Areas Restoration merupakan komitmen Wanatera dalam memulihkan kawasan hutan dan lahan terdegradasi bersama petani lokal dan komunitas setempat.\n\nMelalui perencanaan lokasi yang tepat, pemilihan bibit pohon asli yang adaptif terhadap kondisi ekosistem, serta pelibatan aktif masyarakat dalam perawatan pasca-tanam, program ini mendukung pulihnya tutupan vegetasi, tata air, dan keanekaragaman hayati.`,
+    `Program Penanaman untuk Pemulihan Kawasan Hutan (Planting for Forest Areas Restoration) merupakan komitmen Wanatera dalam memulihkan kawasan hutan dan lahan terdegradasi bersama petani lokal dan komunitas setempat.\n\nMelalui perencanaan lokasi yang tepat, pemilihan bibit pohon asli yang adaptif terhadap kondisi ekosistem, serta pelibatan aktif masyarakat dalam perawatan pasca-tanam, program ini mendukung pulihnya tutupan vegetasi, tata air, dan keanekaragaman hayati.`,
     "Kawasan Hutan & Lahan Mitra, Indonesia",
     JSON.stringify([
       "Penanaman spesies pohon asli untuk pemulihan kawasan hutan",
@@ -246,16 +253,16 @@ export const OFFICIAL_PROGRAMS = [
       "Pemeliharaan dan pemantauan pertumbuhan bibit berkelanjutan",
       "Pemulihan daya dukung ekosistem dan fungsi resapan air",
     ]),
-    "/images/program-rehabilitation.jpg",
+    "/images/field-cocoa.jpg",
     1,
   ],
   [
     "capacity-building-for-farmers",
     "02",
-    "Capacity Building for Farmers",
+    "Peningkatan Kapasitas Petani",
     "Peningkatan Kapasitas Petani",
     "Peningkatan kapasitas petani melalui pelatihan (Training), pendampingan (Mentoring), dan berbagi pengetahuan praktis di lapangan.",
-    `Capacity Building for Farmers dirancang untuk membekali petani kecil di Indonesia dengan keterampilan teknis budidaya berkelanjutan, pengelolaan lahan cerdas iklim, dan pemahaman manajemen usaha tani.\n\nDengan menggabungkan sesi pelatihan terstruktur (Training) dan pendampingan langsung (Mentoring), petani didorong meningkatkan produktivitas sekaligus menjaga kesehatan ekosistem lahan mereka.`,
+    `Program Peningkatan Kapasitas Petani (Capacity Building for Farmers) dirancang untuk membekali petani kecil di Indonesia dengan keterampilan teknis budidaya berkelanjutan, pengelolaan lahan cerdas iklim, dan pemahaman manajemen usaha tani.\n\nDengan menggabungkan sesi pelatihan terstruktur (Training) dan pendampingan langsung (Mentoring), petani didorong meningkatkan produktivitas sekaligus menjaga kesehatan ekosistem lahan mereka.`,
     "Wilayah Dampingan Petani Kecil, Indonesia",
     JSON.stringify([
       "Pelatihan teknis (Training) pertanian ramah lingkungan",
@@ -263,16 +270,16 @@ export const OFFICIAL_PROGRAMS = [
       "Berbagi pengetahuan dan praktik terbaik antar petani",
       "Peningkatan kesiapan petani menghadapi perubahan iklim",
     ]),
-    "/images/program-education.jpg",
+    "/images/field-training.jpg",
     2,
   ],
   [
     "institutional-strengthening-for-farmer-groups",
     "03",
-    "Institutional Strengthening for Farmer Groups",
+    "Penguatan Kelembagaan Kelompok Tani",
     "Penguatan Kelembagaan",
     "Penguatan kelembagaan kelompok tani agar lebih mandiri, terorganisasi, dan siap mengakses sumber daya maupun pembiayaan.",
-    `Kelembagaan kelompok tani yang kuat merupakan fondasi keberlanjutan program di tingkat masyarakat. Melalui Institutional Strengthening for Farmer Groups, Wanatera mendampingi penataan organisasi kelompok, kepemimpinan kolektif, pencatatan administrasi, serta perencanaan usaha bersama.\n\nKelompok tani yang solid memiliki posisi tawar lebih baik dalam menjalin kemitraan, mengakses pembiayaan, serta menjaga komitmen konservasi jangka panjang.`,
+    `Kelembagaan kelompok tani yang kuat merupakan fondasi keberlanjutan program di tingkat masyarakat. Melalui Penguatan Kelembagaan Kelompok Tani (Institutional Strengthening for Farmer Groups), Wanatera mendampingi penataan organisasi kelompok, kepemimpinan kolektif, pencatatan administrasi, serta perencanaan usaha bersama.\n\nKelompok tani yang solid memiliki posisi tawar lebih baik dalam menjalin kemitraan, mengakses pembiayaan, serta menjaga komitmen konservasi jangka panjang.`,
     "Kelompok Tani Mitra, Indonesia",
     JSON.stringify([
       "Penguatan tata kelola dan manajemen kelompok tani",
@@ -280,16 +287,16 @@ export const OFFICIAL_PROGRAMS = [
       "Pengembangan kepemimpinan dan kolaborasi anggota kelompok",
       "Peningkatan posisi tawar kolektif petani kecil",
     ]),
-    "/images/program-farmers.jpg",
+    "/images/field-consortium.jpg",
     3,
   ],
   [
     "facilitation-of-commodity-market-access",
     "04",
-    "Facilitation of Commodity Market Access",
+    "Fasilitasi Akses Pasar Komoditas",
     "Akses Pasar & Offtake",
     "Fasilitasi akses pasar komoditas dan kepastian pembelian hasil panen melalui sistem offtake untuk meningkatkan pendapatan petani.",
-    `Selaras dengan visi Wanatera untuk memastikan pembelian hasil panen melalui sistem offtake, program Facilitation of Commodity Market Access menjembatani petani lokal dengan pasar yang adil dan bertanggung jawab.\n\nPendampingan mencakup peningkatan mutu pascapanen, penghubungan langsung dengan mitra pembeli dan sektor swasta, serta penguatan transparansi harga agar petani memperoleh manfaat ekonomi optimal dari lahan yang mereka kelola.`,
+    `Selaras dengan visi Wanatera untuk memastikan pembelian hasil panen melalui sistem offtake, program Fasilitasi Akses Pasar Komoditas (Facilitation of Commodity Market Access) menjembatani petani lokal dengan pasar yang adil dan bertanggung jawab.\n\nPendampingan mencakup peningkatan mutu pascapanen, penghubungan langsung dengan mitra pembeli dan sektor swasta, serta penguatan transparansi harga agar petani memperoleh manfaat ekonomi optimal dari lahan yang mereka kelola.`,
     "Rantai Nilai Komoditas Lokal, Indonesia",
     JSON.stringify([
       "Pengembangan sistem offtake untuk kepastian pembelian hasil panen",
@@ -297,16 +304,16 @@ export const OFFICIAL_PROGRAMS = [
       "Penghubungan langsung dengan pasar adil dan mitra sektor swasta",
       "Peningkatan pendapatan berkelanjutan bagi keluarga petani",
     ]),
-    "/images/program-economy.jpg",
+    "/images/field-mentoring.jpg",
     4,
   ],
   [
     "promoting-sustainable-agroforestry-practices",
     "05",
-    "Promoting Sustainable Agroforestry Practices",
+    "Mendorong Praktik Agroforestri Berkelanjutan",
     "Agroforestri Berkelanjutan",
     "Mendorong praktik agroforestri berkelanjutan yang tahan terhadap perubahan iklim dan memadukan produktivitas lahan dengan kelestarian alam.",
-    `Promoting Sustainable Agroforestry Practices mendorong penerapan sistem wanatani yang mengintegrasikan pepohonan dengan komoditas pertanian bernilai ekonomi tinggi.\n\nPendekatan ini menciptakan ekosistem kebun yang lebih tahan terhadap perubahan iklim, memperbaiki kesuburan tanah, menjaga keanekaragaman hayati, serta menghadirkan diversifikasi sumber pendapatan sepanjang tahun bagi petani kecil.`,
+    `Program Mendorong Praktik Agroforestri Berkelanjutan (Promoting Sustainable Agroforestry Practices) mendorong penerapan sistem wanatani yang mengintegrasikan pepohonan dengan komoditas pertanian bernilai ekonomi tinggi.\n\nPendekatan ini menciptakan ekosistem kebun yang lebih tahan terhadap perubahan iklim, memperbaiki kesuburan tanah, menjaga keanekaragaman hayati, serta menghadirkan diversifikasi sumber pendapatan sepanjang tahun bagi petani kecil.`,
     "Lanskap Agroforestri Mitra, Indonesia",
     JSON.stringify([
       "Integrasi pohon pelindung dan komoditas pertanian produktif",
@@ -314,7 +321,7 @@ export const OFFICIAL_PROGRAMS = [
       "Pemeliharaan kesuburan tanah dan keanekaragaman hayati",
       "Optimalisasi pendapatan jangka pendek dan panjang dari lahan",
     ]),
-    "/images/program-agroforestry.jpg",
+    "/images/field-cocoa.jpg",
     5,
   ],
 ];
@@ -525,7 +532,7 @@ export async function seedDatabaseIfNeeded(
     const forYouResult = await db.run(
       `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
        VALUES (?, ?, NULL, ?, 1, ?)`,
-      ["FOR YOU!", "#", 5, 1]
+      ["LAIN-LAIN", "#", 5, 1]
     );
     const forYouId = forYouResult.lastInsertRowid;
 
@@ -840,6 +847,7 @@ export async function seedDatabaseIfNeeded(
         "https://instagram.com/wanatera.id",
         "Kanal resmi Instagram Wanatera: cerita harian petani mitra, agroforestri, kegiatan penanaman, dan edukasi lingkungan.",
         1,
+        1,
       ],
       [
         "facebook",
@@ -847,6 +855,7 @@ export async function seedDatabaseIfNeeded(
         "Wanatani Sejahtera Indonesia (Wanatera)",
         "https://facebook.com/wanatera.id",
         "Forum komunitas, pembaruan kegiatan pelatihan, album dokumentasi lapangan, dan pengumuman resmi yayasan.",
+        1,
         2,
       ],
       [
@@ -855,6 +864,7 @@ export async function seedDatabaseIfNeeded(
         "@wanatera.id",
         "https://tiktok.com/@wanatera.id",
         "Video singkat edukatif seputar agroforestri berkelanjutan, pendampingan petani, dan pemulihan kawasan hutan.",
+        1,
         3,
       ],
       [
@@ -863,13 +873,23 @@ export async function seedDatabaseIfNeeded(
         "Wanatera — Wanatani Sejahtera Indonesia",
         "https://youtube.com/@wanatera",
         "Film dokumenter pendek, rekaman berbagi pengetahuan, serta kisah dampak bersama petani kecil di Indonesia.",
+        1,
         4,
+      ],
+      [
+        "linkedin",
+        "LinkedIn",
+        "",
+        "",
+        "Halaman resmi LinkedIn Yayasan Wanatani Sejahtera Indonesia (Wanatera): kabar kelembagaan, kemitraan, dan dampak program.",
+        0,
+        5,
       ],
     ];
     for (const s of socials) {
       await db.run(
         `INSERT INTO social_links (platform, label, handle, url, description, is_active, sort_order)
-         VALUES (?, ?, ?, ?, ?, 1, ?)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(platform) DO NOTHING`,
         s
       );

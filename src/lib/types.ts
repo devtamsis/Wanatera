@@ -281,6 +281,7 @@ export interface ContactSettings {
   cs_title: string;
   cs_description: string;
   cs_response_time: string;
+  cs_widget_enabled?: boolean;
   faqs: FaqItem[];
 }
 

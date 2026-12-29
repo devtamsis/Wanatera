@@ -20,7 +20,7 @@ export default async function DokumentasiPage() {
   return (
     <div className="bg-[#F2F7F1] min-h-screen">
       <PageHero
-        eyebrow={isEn ? "FOR YOU! • Documentation" : "FOR YOU! • Dokumentasi"}
+        eyebrow={isEn ? "Field Documentation" : "Dokumentasi Lapangan"}
         title={isEn ? "Documentation & Activity Gallery" : "Dokumentasi & Galeri Kegiatan"}
         description={
           isEn
@@ -28,7 +28,7 @@ export default async function DokumentasiPage() {
             : "Kumpulan foto dan video lapangan dari pendampingan petani, kebun agroforestri, aksi penanaman pohon, konservasi hutan, serta sekolah lapang komunitas."
         }
         breadcrumbLabel={isEn ? "Documentation" : "Dokumentasi"}
-        imageUrl="/images/program-rehabilitation.jpg"
+        imageUrl="/images/field-mentoring.jpg"
       />
 
       <section className="py-18 sm:py-24">

@@ -9,6 +9,7 @@ import { getLocale } from "@/lib/i18n-server";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { CustomerServiceWidget } from "@/components/CustomerServiceWidget";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { ScrollProgress } from "@/components/ScrollProgress";
 
@@ -45,6 +46,7 @@ export default async function PublicLayout({ children }: { children: React.React
           socialLinks={socialLinks}
           navItems={navItems}
         />
+        <CustomerServiceWidget contact={contact} />
       </div>
     </LanguageProvider>
   );

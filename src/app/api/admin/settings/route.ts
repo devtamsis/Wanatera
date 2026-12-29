@@ -341,6 +341,7 @@ export async function PUT(req: Request) {
           "city",
           "maps_embed_url",
           "maps_link_url",
+          "cs_widget_enabled",
         ],
       });
       const faqs = await syncObjectArrays<FaqItem & Record<string, unknown>>(

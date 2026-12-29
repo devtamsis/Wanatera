@@ -107,7 +107,7 @@ export default function AdminSocialPage() {
             Manajemen Sosial Media
           </h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Kelola tautan Instagram, Facebook, TikTok, dan YouTube resmi yayasan (ID & EN).
+            Kelola tautan Instagram, LinkedIn, Facebook, TikTok, dan YouTube resmi yayasan (ID & EN).
           </p>
         </div>
         <button

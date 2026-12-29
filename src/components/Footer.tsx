@@ -126,10 +126,10 @@ export function Footer({ settings, contact, socialLinks, navItems }: FooterProps
               </ul>
             </div>
 
-            {/* FOR YOU */}
+            {/* LAIN-LAIN / Dropdown */}
             <div className="lg:col-span-2">
               <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#93D61A] mb-5">
-                {forYouItem?.label || (isEn ? "Services" : "Layanan")}
+                {forYouItem?.label || (isEn ? "Others" : "Lain-lain")}
               </h3>
               <ul className="space-y-3 text-[14px]">
                 {(forYouItem?.children || []).map((child) => (
@@ -170,21 +170,23 @@ export function Footer({ settings, contact, socialLinks, navItems }: FooterProps
                 </li>
               </ul>
 
-              {socialLinks.length > 0 && (
+              {socialLinks.some((s) => s.url && s.url.trim()) && (
                 <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                  {socialLinks.map((soc) => (
-                    <a
-                      key={soc.id}
-                      href={safeExternalHref(soc.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={soc.label}
-                      title={soc.label}
-                      className="group flex h-11 w-11 items-center justify-center rounded-full border border-white/22 bg-white/10 text-[#F2F7F1] transition-all duration-250 hover:-translate-y-0.5 hover:border-[#6ED31A] hover:bg-[#6ED31A] hover:text-[#094A2D]"
-                    >
-                      <SocialLogoIcon platform={soc.platform} className="h-5 w-5" />
-                    </a>
-                  ))}
+                  {socialLinks
+                    .filter((soc) => soc.url && soc.url.trim())
+                    .map((soc) => (
+                      <a
+                        key={soc.id}
+                        href={safeExternalHref(soc.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={soc.label}
+                        title={soc.label}
+                        className="group flex h-11 w-11 items-center justify-center rounded-full border border-white/22 bg-white/10 text-[#F2F7F1] transition-all duration-250 hover:-translate-y-0.5 hover:border-[#6ED31A] hover:bg-[#6ED31A] hover:text-[#094A2D]"
+                      >
+                        <SocialLogoIcon platform={soc.platform} className="h-5 w-5" />
+                      </a>
+                    ))}
                 </div>
               )}
             </div>

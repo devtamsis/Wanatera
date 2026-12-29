@@ -1,11 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  GraduationCap,
-  Handshake,
-  Sprout,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   getArticles,
   getDocumentation,
@@ -153,10 +148,10 @@ export default async function HomePage() {
                       className="aspect-[4/3] rounded-[28px] bg-[#0D5E3A]"
                     >
                       <img
-                        src={home.about_image_main || "/images/about-community.jpg"}
-                        alt="Tim dan petani mitra Yayasan Wanatani"
+                        src={home.about_image_main || "/images/field-training.jpg"}
+                        alt={isEn ? "WANATERA field training activity" : "Kegiatan pelatihan lapangan WANATERA"}
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover object-top"
                       />
                     </ParallaxFrame>
                   </ScrollReveal>
@@ -201,18 +196,18 @@ export default async function HomePage() {
                     <div className="mt-8 grid grid-cols-2 gap-4">
                       <div className="aspect-[16/10] overflow-hidden rounded-[20px]">
                         <img
-                          src={home.about_image_secondary || "/images/program-conservation.jpg"}
-                          alt="Hutan tropis konservasi"
+                          src={home.about_image_secondary || "/images/field-mentoring.jpg"}
+                          alt={isEn ? "Mentoring smallholder farmers in the field" : "Pendampingan lapangan petani mitra"}
                           loading="lazy"
-                          className="h-full w-full object-cover hover:scale-105 transition-transform duration-700"
+                          className="h-full w-full object-cover object-top hover:scale-105 transition-transform duration-700"
                         />
                       </div>
                       <div className="aspect-[16/10] overflow-hidden rounded-[20px]">
                         <img
-                          src={home.about_image_tertiary || "/images/program-farmers.jpg"}
-                          alt="Petani mitra Wanatera"
+                          src={home.about_image_tertiary || "/images/field-consortium.jpg"}
+                          alt={isEn ? "WANATERA team with consortium partners" : "Tim WANATERA bersama mitra konsorsium"}
                           loading="lazy"
-                          className="h-full w-full object-cover hover:scale-105 transition-transform duration-700"
+                          className="h-full w-full object-cover object-top hover:scale-105 transition-transform duration-700"
                         />
                       </div>
                     </div>
@@ -362,9 +357,9 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 6. PEMBERDAYAAN PETANI */}
+      {/* 6. OUR WORKS — PEMBERDAYAAN PETANI */}
       {home.show_farmer && (
-        <section className="py-20 sm:py-26">
+        <section id="our-works" className="py-20 sm:py-26">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-8 xl:px-12">
             <div className="rounded-[34px] sm:rounded-[44px] bg-[#E3F1E8] border border-[#C6DFCD] p-6 sm:p-12 lg:p-16">
               <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
@@ -388,62 +383,30 @@ export default async function HomePage() {
                     ))}
                   </div>
 
-                  <div className="space-y-3 pt-2">
-                    {(isEn
-                      ? [
-                          {
-                            icon: GraduationCap,
-                            title: "Field Schools & Training",
-                            desc: "Hands-on eco-friendly agronomy practices directly on farmers' plots.",
-                          },
-                          {
-                            icon: Handshake,
-                            title: "Community Mentoring",
-                            desc: "Strengthening farmer groups, women's participation, and rural youth.",
-                          },
-                          {
-                            icon: Sprout,
-                            title: "Economic Independence",
-                            desc: "Post-harvest quality upgrades for coffee, cocoa, spices, and forest products.",
-                          },
-                        ]
-                      : [
-                          {
-                            icon: GraduationCap,
-                            title: "Sekolah Lapang & Pelatihan",
-                            desc: "Praktik agronomi ramah lingkungan langsung di lahan petani.",
-                          },
-                          {
-                            icon: Handshake,
-                            title: "Pendampingan Komunitas",
-                            desc: "Penguatan kelompok tani, keterlibatan perempuan, dan pemuda desa.",
-                          },
-                          {
-                            icon: Sprout,
-                            title: "Kemandirian Ekonomi",
-                            desc: "Peningkatan mutu pascapanen kopi, kakao, rempah, dan hasil hutan.",
-                          },
-                        ]
-                    ).map((item, i) => {
-                      const Icon = item.icon;
-                      return (
-                        <ScrollReveal key={item.title} variant="slide-left" delay={100 + i * 80}>
-                          <div className="flex items-start gap-4 rounded-[22px] bg-white border border-[#CBE0CF] p-4.5">
-                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#6ED31A] text-[#094A2D]">
-                              <Icon className="h-5 w-5" />
-                            </div>
-                            <div>
-                              <h3 className="text-[15px] font-bold text-[#094A2D]">
+                  <div className="space-y-2.5 pt-2">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#158051]">
+                      {isEn ? "Our Works • Five Official Initiatives" : "Our Works • Lima Inisiatif Resmi"}
+                    </p>
+                    {programs.slice(0, 5).map((item, i) => (
+                      <ScrollReveal key={item.id} variant="slide-left" delay={80 + i * 65}>
+                        <Link
+                          href={`/program/${item.slug}`}
+                          className="group flex items-center justify-between gap-3 rounded-[20px] bg-white border border-[#CBE0CF] px-4.5 py-3.5 transition-all hover:border-[#158051]/45 hover:shadow-sm"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6ED31A] text-[12px] font-extrabold text-[#094A2D]">
+                              {item.number_label}
+                            </span>
+                            <div className="min-w-0">
+                              <h3 className="text-[14px] font-bold text-[#094A2D] group-hover:text-[#158051] leading-snug">
                                 {item.title}
                               </h3>
-                              <p className="mt-0.5 text-[13.5px] text-[#456053]">
-                                {item.desc}
-                              </p>
                             </div>
                           </div>
-                        </ScrollReveal>
-                      );
-                    })}
+                          <ArrowRight className="h-4 w-4 shrink-0 text-[#158051] transition-transform group-hover:translate-x-1" />
+                        </Link>
+                      </ScrollReveal>
+                    ))}
                   </div>
                 </div>
 
@@ -451,10 +414,10 @@ export default async function HomePage() {
                   {(home.farmer_images.length >= 4
                     ? home.farmer_images.slice(0, 4)
                     : [
-                        "/images/program-farmers.jpg",
-                        "/images/program-education.jpg",
-                        "/images/program-economy.jpg",
-                        "/images/about-community.jpg",
+                        "/images/field-mentoring.jpg",
+                        "/images/field-training.jpg",
+                        "/images/field-consortium.jpg",
+                        "/images/field-cocoa.jpg",
                       ]
                   ).map((imgUrl, idx) => (
                     <ScrollReveal
@@ -466,9 +429,13 @@ export default async function HomePage() {
                       <div className="aspect-[4/3] overflow-hidden rounded-[26px] border-2 border-white shadow-md">
                         <img
                           src={imgUrl}
-                          alt={`Dokumentasi pemberdayaan petani ${idx + 1}`}
+                          alt={
+                            isEn
+                              ? `WANATERA farmer empowerment documentation ${idx + 1}`
+                              : `Dokumentasi pemberdayaan petani WANATERA ${idx + 1}`
+                          }
                           loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                          className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-105"
                         />
                       </div>
                     </ScrollReveal>

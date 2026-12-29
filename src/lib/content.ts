@@ -123,6 +123,7 @@ export async function getContactSettings(lang: Locale = "id"): Promise<ContactSe
     city: base.city,
     maps_embed_url: base.maps_embed_url,
     maps_link_url: base.maps_link_url,
+    cs_widget_enabled: base.cs_widget_enabled ?? true,
   };
 }
 

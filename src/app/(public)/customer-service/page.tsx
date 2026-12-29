@@ -32,7 +32,7 @@ export default async function CustomerServicePage() {
   return (
     <div className="bg-[var(--cream)]/35 min-h-screen">
       <PageHero
-        eyebrow="FOR YOU! • Customer Service"
+        eyebrow="Customer Service"
         title={contact.cs_title}
         description={contact.cs_description}
         breadcrumbLabel="Customer Service"

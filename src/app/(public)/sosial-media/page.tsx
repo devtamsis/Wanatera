@@ -13,13 +13,15 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Sosial Media Resmi",
   description:
-    "Ikuti kanal sosial media resmi Yayasan Wanatani Sejahtera Indonesia di Instagram, Facebook, TikTok, dan YouTube.",
+    "Ikuti kanal sosial media resmi Yayasan Wanatani Sejahtera Indonesia di Instagram, LinkedIn, Facebook, TikTok, dan YouTube.",
 };
 
 function getPlatformTag(platform: string, isEn: boolean) {
   switch (platform.toLowerCase()) {
     case "instagram":
       return isEn ? "Visuals & Stories" : "Visual & Cerita";
+    case "linkedin":
+      return isEn ? "Professional Network" : "Jejaring Profesional";
     case "facebook":
       return isEn ? "Community" : "Komunitas";
     case "tiktok":
@@ -34,12 +36,12 @@ function getPlatformTag(platform: string, isEn: boolean) {
 export default async function SosialMediaPage() {
   const [lang, rawSocials] = await Promise.all([getLocale(), getSocialLinks(true)]);
   const isEn = lang === "en";
-  const socials = localizeSocialLinks(rawSocials, lang);
+  const socials = localizeSocialLinks(rawSocials, lang).filter((s) => s.url && s.url.trim());
 
   return (
     <div className="bg-[#F2F7F1] min-h-screen">
       <PageHero
-        eyebrow={isEn ? "FOR YOU! • Social Media" : "FOR YOU! • Sosial Media"}
+        eyebrow={isEn ? "Official Social Media" : "Sosial Media Resmi"}
         title={isEn ? "Connect with the Wanatera Community" : "Terhubung Bersama Komunitas Wanatera"}
         description={
           isEn
@@ -47,7 +49,7 @@ export default async function SosialMediaPage() {
             : "Ikuti perjalanan konservasi, cerita petani mitra, tips pertanian berkelanjutan, dan film dokumenter singkat melalui kanal resmi kami."
         }
         breadcrumbLabel={isEn ? "Social Media" : "Sosial Media"}
-        imageUrl="/images/program-economy.jpg"
+        imageUrl="/images/field-consortium.jpg"
       />
 
       <section className="py-16 sm:py-22">
