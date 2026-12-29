@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { getDocumentation } from "@/lib/content";
 import { dbRun, logActivity } from "@/lib/db";
-import { extractGoogleDriveId, extractYouTubeId, resolveMediaUrls } from "@/lib/media";
+import { extractYouTubeId, isGoogleDriveUrl, resolveMediaUrls } from "@/lib/media";
 import { validateGoogleDriveUrl } from "@/lib/gdrive";
 import { syncBilingualPair } from "@/lib/translate";
 import { documentationSchema } from "@/lib/validators";
@@ -28,6 +28,34 @@ export async function POST(req: Request) {
       );
     }
 
+    const isDriveInput =
+      parsed.data.source_type === "gdrive" || isGoogleDriveUrl(parsed.data.media_url);
+    const detectedSource = isDriveInput
+      ? "gdrive"
+      : extractYouTubeId(parsed.data.media_url)
+      ? "youtube"
+      : parsed.data.source_type;
+
+    let finalMediaUrl = parsed.data.media_url;
+    let finalMediaType = parsed.data.media_type;
+    let gdriveThumb = "";
+
+    // Validate Google Drive link/folder first before calling external translation
+    if (detectedSource === "gdrive") {
+      const check = await validateGoogleDriveUrl(parsed.data.media_url, parsed.data.media_type);
+      if (!check.ok) {
+        return NextResponse.json(
+          { error: check.error || "Link Google Drive tidak dapat diakses publik." },
+          { status: 400 }
+        );
+      }
+      if (check.isFolder && check.fileId) {
+        finalMediaUrl = `https://drive.google.com/file/d/${encodeURIComponent(check.fileId)}/view`;
+        if (check.detectedType) finalMediaType = check.detectedType;
+      }
+      gdriveThumb = check.previewUrl || "";
+    }
+
     const [titleSync, catSync, descSync, locSync] = await Promise.all([
       syncBilingualPair({ idValue: parsed.data.title, enValue: parsed.data.title_en || "" }),
       syncBilingualPair({ idValue: parsed.data.category, enValue: parsed.data.category_en || "" }),
@@ -41,33 +69,7 @@ export async function POST(req: Request) {
       }),
     ]);
 
-    const isDriveInput =
-      parsed.data.source_type === "gdrive" ||
-      parsed.data.media_url.includes("drive.google.com") ||
-      Boolean(extractGoogleDriveId(parsed.data.media_url));
-    const detectedSource = isDriveInput
-      ? "gdrive"
-      : extractYouTubeId(parsed.data.media_url)
-      ? "youtube"
-      : parsed.data.source_type;
-
-    let gdriveThumb = "";
-    if (detectedSource === "gdrive") {
-      const check = await validateGoogleDriveUrl(parsed.data.media_url, parsed.data.media_type);
-      if (!check.ok) {
-        return NextResponse.json(
-          { error: check.error || "Link Google Drive tidak dapat diakses publik." },
-          { status: 400 }
-        );
-      }
-      gdriveThumb = check.previewUrl || "";
-    }
-
-    const resolved = resolveMediaUrls(
-      parsed.data.media_url,
-      parsed.data.media_type,
-      detectedSource
-    );
+    const resolved = resolveMediaUrls(finalMediaUrl, finalMediaType, detectedSource);
     const finalThumb = parsed.data.thumbnail_url || gdriveThumb || resolved.thumbnailUrl || "";
 
     const result = await dbRun(
@@ -81,9 +83,9 @@ export async function POST(req: Request) {
         catSync.en,
         descSync.id,
         descSync.en,
-        parsed.data.media_type,
+        finalMediaType,
         detectedSource,
-        parsed.data.media_url,
+        finalMediaUrl,
         finalThumb,
         parsed.data.event_date || "",
         locSync.id,

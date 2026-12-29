@@ -29,6 +29,28 @@ export function extractGoogleDriveId(url: string): string | null {
   return null;
 }
 
+export function extractGoogleDriveFolderId(url: string): string | null {
+  const patterns = [
+    /drive\.google\.com\/drive(?:\/u\/\d+)?(?:\/mobile)?\/folders\/([a-zA-Z0-9_-]+)/i,
+    /drive\.google\.com\/embeddedfolderview\?[^#]*id=([a-zA-Z0-9_-]+)/i,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+}
+
+export function isGoogleDriveUrl(url: string): boolean {
+  const trimmed = (url || "").trim();
+  return Boolean(
+    trimmed &&
+      (trimmed.includes("drive.google.com") ||
+        extractGoogleDriveFolderId(trimmed) ||
+        extractGoogleDriveId(trimmed))
+  );
+}
+
 export function extractYouTubeId(url: string): string | null {
   const patterns = [
     /youtube\.com\/watch\?[^#]*v=([a-zA-Z0-9_-]{11})/i,

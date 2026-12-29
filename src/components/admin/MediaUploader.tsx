@@ -6,12 +6,19 @@ import {
   CheckCircle2,
   Film,
   FileText,
+  FolderOpen,
   Image as ImageIcon,
   Loader2,
   RefreshCw,
   Upload,
 } from "lucide-react";
-import { extractGoogleDriveId, resolveMediaUrls } from "@/lib/media";
+import type { GDriveFolderItem } from "@/lib/gdrive";
+import {
+  extractGoogleDriveFolderId,
+  extractGoogleDriveId,
+  isGoogleDriveUrl,
+  resolveMediaUrls,
+} from "@/lib/media";
 
 interface MediaUploaderProps {
   accept?: string;
@@ -19,6 +26,7 @@ interface MediaUploaderProps {
   value: string;
   onChange: (url: string, meta?: { originalName: string; kind: string }) => void;
   kindHint?: "image" | "pdf" | "video" | "any";
+  onFolderResolved?: (items: GDriveFolderItem[], folderId?: string) => void;
 }
 
 interface DriveCheckState {
@@ -27,6 +35,8 @@ interface DriveCheckState {
   previewUrl?: string;
   embedUrl?: string;
   detectedType?: "image" | "video";
+  isFolder?: boolean;
+  folderItems?: GDriveFolderItem[];
 }
 
 export function MediaUploader({
@@ -35,23 +45,26 @@ export function MediaUploader({
   value,
   onChange,
   kindHint = "image",
+  onFolderResolved,
 }: MediaUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const lastCheckedRef = useRef<string>("");
+  const onFolderResolvedRef = useRef(onFolderResolved);
+  onFolderResolvedRef.current = onFolderResolved;
+
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [driveCheck, setDriveCheck] = useState<DriveCheckState>({ state: "idle" });
 
-  const isDriveUrl = Boolean(
-    value && (value.includes("drive.google.com") || extractGoogleDriveId(value))
-  );
+  const isDriveUrl = isGoogleDriveUrl(value);
+  const isFolderUrl = Boolean(extractGoogleDriveFolderId(value || ""));
 
   const runDriveValidation = useCallback(
     async (rawUrl: string) => {
       const trimmed = rawUrl.trim();
       if (!trimmed) return;
       lastCheckedRef.current = `${kindHint}:${trimmed}`;
-      setDriveCheck({ state: "checking" });
+      setDriveCheck({ state: "checking", isFolder: Boolean(extractGoogleDriveFolderId(trimmed)) });
       try {
         const res = await fetch("/api/admin/gdrive-validate", {
           method: "POST",
@@ -65,17 +78,40 @@ export function MediaUploader({
         if (!res.ok || !data.ok) {
           setDriveCheck({
             state: "err",
+            isFolder: Boolean(data.isFolder),
             text: data.error || "Link Google Drive tidak dapat diakses publik.",
           });
+          onFolderResolvedRef.current?.([], undefined);
           return;
         }
+
+        if (data.isFolder && Array.isArray(data.folderItems)) {
+          const count = data.folderItems.length;
+          const skipNote =
+            data.skippedCount > 0 ? ` (${data.skippedCount} file non-media dilewati)` : "";
+          setDriveCheck({
+            state: "ok",
+            isFolder: true,
+            previewUrl: data.previewUrl,
+            embedUrl: data.embedUrl,
+            detectedType: data.detectedType,
+            folderItems: data.folderItems,
+            text: `Folder terbaca! ${count} foto/video ditemukan${skipNote}.`,
+          });
+          onFolderResolvedRef.current?.(data.folderItems, data.folderId);
+          return;
+        }
+
         const kb =
           typeof data.sizeBytes === "number" && data.sizeBytes > 0
             ? ` • ${Math.max(1, Math.round(data.sizeBytes / 1024))} KB`
             : "";
-        const fmt = data.contentType ? ` (${data.contentType.replace("image/", "").toUpperCase()}${kb})` : "";
+        const fmt = data.contentType
+          ? ` (${data.contentType.replace("image/", "").toUpperCase()}${kb})`
+          : "";
         setDriveCheck({
           state: "ok",
+          isFolder: false,
           previewUrl: data.previewUrl,
           embedUrl: data.embedUrl,
           detectedType: data.detectedType,
@@ -84,11 +120,13 @@ export function MediaUploader({
               ? `Video Google Drive tervalidasi & siap ditampilkan.${fmt}`
               : `Foto berhasil diambil dari Google Drive${fmt}.`,
         });
+        onFolderResolvedRef.current?.([], undefined);
       } catch {
         setDriveCheck({
           state: "err",
           text: "Gagal terhubung ke server validasi Google Drive.",
         });
+        onFolderResolvedRef.current?.([], undefined);
       }
     },
     [kindHint]
@@ -99,11 +137,13 @@ export function MediaUploader({
     if (!isDriveUrl || kindHint === "pdf") {
       setDriveCheck({ state: "idle" });
       lastCheckedRef.current = "";
+      onFolderResolvedRef.current?.([], undefined);
       return;
     }
     const key = `${kindHint}:${trimmed}`;
     if (lastCheckedRef.current === key) return;
 
+    setDriveCheck({ state: "idle" });
     const timer = setTimeout(() => {
       runDriveValidation(trimmed);
     }, 550);
@@ -144,6 +184,12 @@ export function MediaUploader({
   const imagePreviewUrl =
     driveCheck.previewUrl || resolvedPreview?.thumbnailUrl || resolvedPreview?.displayUrl || value;
 
+  const showInlineFolderPicker =
+    !onFolderResolved &&
+    driveCheck.state === "ok" &&
+    driveCheck.isFolder &&
+    (driveCheck.folderItems?.length || 0) > 0;
+
   return (
     <div className="space-y-2.5">
       <div className="flex flex-col sm:flex-row gap-2">
@@ -155,8 +201,8 @@ export function MediaUploader({
             kindHint === "pdf"
               ? "/api/uploads/... atau URL PDF https://..."
               : kindHint === "video"
-              ? "/api/uploads/... atau URL YouTube / Google Drive"
-              : "/images/... atau URL gambar / Link Google Drive"
+              ? "/api/uploads/... atau URL YouTube / File atau Folder Drive"
+              : "/images/... atau URL gambar / Link File atau Folder Drive"
           }
           className="flex-1 rounded-xl border border-[#D8DCD6] bg-white px-3.5 py-2.5 text-[13.5px] text-[#1B2822] outline-none focus:border-[#1B4332]"
         />
@@ -180,10 +226,18 @@ export function MediaUploader({
           >
             {driveCheck.state === "checking" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isFolderUrl ? (
+              <FolderOpen className="h-3.5 w-3.5" />
             ) : (
               <RefreshCw className="h-3.5 w-3.5" />
             )}
-            <span>{driveCheck.state === "checking" ? "Validasi..." : "Ambil Foto"}</span>
+            <span>
+              {driveCheck.state === "checking"
+                ? "Membaca..."
+                : isFolderUrl
+                ? "Baca Folder"
+                : "Ambil Foto"}
+            </span>
           </button>
         )}
         <button
@@ -202,7 +256,11 @@ export function MediaUploader({
       {isDriveUrl && kindHint !== "pdf" && driveCheck.state === "checking" && (
         <div className="inline-flex items-center gap-2 rounded-lg border border-[#BBD4C1] bg-[#EEF6F0] px-3 py-1.5 text-[12px] font-medium text-[#1B4332]">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          <span>Memvalidasi & mengambil foto dari Google Drive...</span>
+          <span>
+            {driveCheck.isFolder || isFolderUrl
+              ? "Membaca isi folder & mengambil foto dari Google Drive..."
+              : "Memvalidasi & mengambil foto dari Google Drive..."}
+          </span>
         </div>
       )}
 
@@ -220,16 +278,55 @@ export function MediaUploader({
         </div>
       )}
 
-      {value && kindHint === "image" && (!isDriveUrl || driveCheck.state === "ok") && (
-        <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-[#D8DCD6] bg-[#F8F5EE]">
-          <img src={imagePreviewUrl} alt="Pratinjau" className="h-full w-full object-cover" />
+      {showInlineFolderPicker && (
+        <div className="space-y-2 rounded-xl border border-[#BBD4C1] bg-[#F4F8F5] p-3">
+          <p className="text-[11.5px] font-semibold text-[#1B4332]">
+            Klik salah satu foto/video di folder untuk dipakai:
+          </p>
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto pr-1">
+            {driveCheck.folderItems?.map((item) => (
+              <button
+                key={item.fileId}
+                type="button"
+                onClick={() =>
+                  onChange(item.fileUrl, { originalName: item.name, kind: item.mediaType })
+                }
+                className="group overflow-hidden rounded-lg border border-[#D8DCD6] bg-white text-left hover:border-[#1B4332] cursor-pointer"
+              >
+                <div className="relative h-16 bg-[#102A1F]">
+                  <img
+                    src={item.previewUrl}
+                    alt={item.name}
+                    className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+                  />
+                  {item.mediaType === "video" && (
+                    <span className="absolute right-1 top-1 rounded bg-black/70 px-1 py-0.5 text-[9px] font-bold text-white">
+                      VIDEO
+                    </span>
+                  )}
+                </div>
+                <p className="truncate px-1.5 py-1 text-[10px] text-[#1B2822]">{item.name}</p>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {value &&
+        kindHint === "image" &&
+        !showInlineFolderPicker &&
+        (!isDriveUrl || driveCheck.state === "ok") &&
+        !(isFolderUrl && onFolderResolved) && (
+          <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-[#D8DCD6] bg-[#F8F5EE]">
+            <img src={imagePreviewUrl} alt="Pratinjau" className="h-full w-full object-cover" />
+          </div>
+        )}
+
+      {value &&
         kindHint === "video" &&
         (driveCheck.embedUrl || resolvedPreview?.isIframe) &&
-        (!isDriveUrl || driveCheck.state === "ok") && (
+        (!isDriveUrl || driveCheck.state === "ok") &&
+        !(isFolderUrl && onFolderResolved) && (
           <div className="aspect-video max-w-xs overflow-hidden rounded-xl border border-[#D8DCD6] bg-black">
             <iframe
               src={driveCheck.embedUrl || resolvedPreview?.embedUrl}
