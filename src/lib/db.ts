@@ -4,6 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { migrateStatisticsIfNeeded, seedDatabaseIfNeeded } from "./seed";
+import { BILINGUAL_COLUMNS, migrateBilingualCmsIfNeeded } from "./bilingual-defaults";
 
 const DATA_DIR = process.env.VERCEL
   ? path.join(os.tmpdir(), "wanatera-data")
@@ -523,12 +524,25 @@ export async function ensureDbReady(): Promise<void> {
         for (const stmt of PG_SCHEMA_STATEMENTS) {
           await pg.query(stmt);
         }
+        for (const [table, col] of BILINGUAL_COLUMNS) {
+          await pg.query(
+            `ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} TEXT NOT NULL DEFAULT ''`
+          );
+        }
       } else {
-        getSqlite().exec(SQLITE_SCHEMA_SQL);
+        const sqlite = getSqlite();
+        sqlite.exec(SQLITE_SCHEMA_SQL);
+        for (const [table, col] of BILINGUAL_COLUMNS) {
+          const cols = sqlite.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+          if (!cols.some((c) => c.name === col)) {
+            sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
+          }
+        }
       }
       const executor = { all: rawQueryAll, get: rawQueryGet, run: rawRun };
       await seedDatabaseIfNeeded(executor, hashPassword);
       await migrateStatisticsIfNeeded(executor);
+      await migrateBilingualCmsIfNeeded(executor);
     })().catch((err) => {
       initPromise = null;
       throw err;

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { dbGet, dbRun, logActivity } from "@/lib/db";
 import { resolveMediaUrls } from "@/lib/media";
+import { syncBilingualPair } from "@/lib/translate";
 import { documentationSchema } from "@/lib/validators";
 
 export async function PUT(
@@ -27,6 +28,50 @@ export async function PUT(
       );
     }
 
+    const old = await dbGet<{
+      title: string;
+      title_en: string;
+      category: string;
+      category_en: string;
+      description: string;
+      description_en: string;
+      location: string;
+      location_en: string;
+    }>(
+      "SELECT title, title_en, category, category_en, description, description_en, location, location_en FROM documentation WHERE id = ?",
+      [id]
+    );
+    if (!old) {
+      return NextResponse.json({ error: "Dokumentasi tidak ditemukan." }, { status: 404 });
+    }
+
+    const [titleSync, catSync, descSync, locSync] = await Promise.all([
+      syncBilingualPair({
+        idValue: parsed.data.title,
+        enValue: parsed.data.title_en || "",
+        oldIdValue: old.title,
+        oldEnValue: old.title_en,
+      }),
+      syncBilingualPair({
+        idValue: parsed.data.category,
+        enValue: parsed.data.category_en || "",
+        oldIdValue: old.category,
+        oldEnValue: old.category_en,
+      }),
+      syncBilingualPair({
+        idValue: parsed.data.description || "",
+        enValue: parsed.data.description_en || "",
+        oldIdValue: old.description,
+        oldEnValue: old.description_en,
+      }),
+      syncBilingualPair({
+        idValue: parsed.data.location || "",
+        enValue: parsed.data.location_en || "",
+        oldIdValue: old.location,
+        oldEnValue: old.location_en,
+      }),
+    ]);
+
     const resolved = resolveMediaUrls(
       parsed.data.media_url,
       parsed.data.media_type,
@@ -34,41 +79,44 @@ export async function PUT(
     );
     const finalThumb = parsed.data.thumbnail_url || resolved.thumbnailUrl || "";
 
-    const info = await dbRun(
+    await dbRun(
       `UPDATE documentation
-       SET title = ?, category = ?, description = ?, media_type = ?, source_type = ?,
-           media_url = ?, thumbnail_url = ?, event_date = ?, location = ?, sort_order = ?,
-           updated_at = ?
+       SET title = ?, title_en = ?, category = ?, category_en = ?, description = ?, description_en = ?,
+           media_type = ?, source_type = ?, media_url = ?, thumbnail_url = ?,
+           event_date = ?, location = ?, location_en = ?, sort_order = ?, updated_at = ?
        WHERE id = ?`,
       [
-        parsed.data.title,
-        parsed.data.category,
-        parsed.data.description || "",
+        titleSync.id,
+        titleSync.en,
+        catSync.id,
+        catSync.en,
+        descSync.id,
+        descSync.en,
         parsed.data.media_type,
         parsed.data.source_type,
         parsed.data.media_url,
         finalThumb,
         parsed.data.event_date || "",
-        parsed.data.location || "",
+        locSync.id,
+        locSync.en,
         parsed.data.sort_order ?? 0,
         new Date().toISOString(),
         id,
       ]
     );
 
-    if (info.changes === 0) {
-      return NextResponse.json({ error: "Dokumentasi tidak ditemukan." }, { status: 404 });
-    }
-
     await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Dokumentasi",
-      `Memperbarui dokumentasi: ${parsed.data.title}`
+      `Memperbarui dokumentasi: ${titleSync.id} (ID & EN)`
     );
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     revalidatePath("/dokumentasi");
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      translationOk: titleSync.ok && catSync.ok && descSync.ok && locSync.ok,
+    });
   } catch (err) {
     console.error("Update doc error:", err);
     return NextResponse.json({ error: "Gagal memperbarui dokumentasi." }, { status: 500 });
@@ -99,7 +147,7 @@ export async function DELETE(
     "Dokumentasi",
     `Menghapus dokumentasi: ${row.title}`
   );
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/dokumentasi");
   return NextResponse.json({ ok: true });
 }

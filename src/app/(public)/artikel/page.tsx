@@ -29,6 +29,12 @@ export default async function ArtikelPage({
   const isEn = lang === "en";
   const activeCat = sp.kategori || "Semua";
   const categories = ["Semua", ...Array.from(new Set(allArticles.map((a) => a.category)))];
+  const categoryLabelMap = new Map<string, string>();
+  for (const a of allArticles) {
+    if (!categoryLabelMap.has(a.category)) {
+      categoryLabelMap.set(a.category, lang === "en" ? a.category_en || a.category : a.category);
+    }
+  }
   const filtered = (
     activeCat === "Semua"
       ? allArticles
@@ -62,7 +68,9 @@ export default async function ArtikelPage({
                     : "bg-white text-[var(--forest-deep)] border border-[var(--border-natural)] hover:bg-[var(--sage-pale)]"
                 }`}
               >
-                {localizeArticleCategory(cat, lang)}
+                {cat === "Semua"
+                  ? localizeArticleCategory(cat, lang)
+                  : categoryLabelMap.get(cat) || cat}
               </Link>
             ))}
           </div>

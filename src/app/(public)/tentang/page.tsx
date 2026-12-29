@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default async function TentangPage() {
-  const [lang, rawAbout, rawTeam] = await Promise.all([
-    getLocale(),
-    getAboutContent(),
+  const lang = await getLocale();
+  const [rawAbout, rawTeam] = await Promise.all([
+    getAboutContent(lang),
     getTeamMembers(),
   ]);
   const isEn = lang === "en";

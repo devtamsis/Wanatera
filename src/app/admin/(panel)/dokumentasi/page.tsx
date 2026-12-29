@@ -4,22 +4,25 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, Film, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 import type { DocumentationItem, MediaSourceType, MediaType } from "@/lib/types";
 import { resolveMediaUrls } from "@/lib/media";
 
-const CATEGORIES = [
-  "Kegiatan Petani",
-  "Agroforestri",
-  "Penanaman Pohon",
-  "Konservasi Lingkungan",
-  "Pelatihan dan Edukasi",
-  "Kegiatan Organisasi",
+const CATEGORIES: [string, string][] = [
+  ["Kegiatan Petani", "Farmer Activities"],
+  ["Agroforestri", "Agroforestry"],
+  ["Penanaman Pohon", "Tree Planting"],
+  ["Konservasi Lingkungan", "Environmental Conservation"],
+  ["Pelatihan dan Edukasi", "Training & Education"],
+  ["Kegiatan Organisasi", "Organizational Activities"],
 ];
 
 export default function AdminDokumentasiPage() {
   const [items, setItems] = useState<DocumentationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Partial<DocumentationItem> | null>(null);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
+  const [translating, setTranslating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DocumentationItem | null>(null);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -35,11 +38,53 @@ export default function AdminDokumentasiPage() {
     load();
   }, []);
 
+  const handleAutoTranslate = async () => {
+    if (!form) return;
+    setTranslating(true);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const texts = [
+      from === "id" ? form.title || "" : form.title_en || form.title || "",
+      from === "id" ? form.description || "" : form.description_en || form.description || "",
+      from === "id" ? form.location || "" : form.location_en || form.location || "",
+    ];
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setForm((prev) =>
+          prev
+            ? to === "en"
+              ? {
+                  ...prev,
+                  title_en: json.texts[0] ?? prev.title_en,
+                  description_en: json.texts[1] ?? prev.description_en,
+                  location_en: json.texts[2] ?? prev.location_en,
+                }
+              : {
+                  ...prev,
+                  title: json.texts[0] ?? prev.title,
+                  description: json.texts[1] ?? prev.description,
+                  location: json.texts[2] ?? prev.location,
+                }
+            : prev
+        );
+      }
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form) return;
     setSaving(true);
     setStatus(null);
+    const matchedCat = CATEGORIES.find(([id]) => id === form.category);
     const res = await fetch(
       form.id ? `/api/admin/documentation/${form.id}` : "/api/admin/documentation",
       {
@@ -47,14 +92,18 @@ export default function AdminDokumentasiPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: form.title || "",
-          category: form.category || CATEGORIES[0],
+          title_en: form.title_en || "",
+          category: form.category || CATEGORIES[0][0],
+          category_en: form.category_en || matchedCat?.[1] || "",
           description: form.description || "",
+          description_en: form.description_en || "",
           media_type: form.media_type || "image",
           source_type: form.source_type || "url",
           media_url: form.media_url || "",
           thumbnail_url: form.thumbnail_url || "",
           event_date: form.event_date || "",
           location: form.location || "",
+          location_en: form.location_en || "",
           sort_order: Number(form.sort_order ?? items.length + 1),
         }),
       }
@@ -64,7 +113,7 @@ export default function AdminDokumentasiPage() {
       setStatus({ type: "err", text: json.error || "Gagal menyimpan dokumentasi." });
     } else {
       setForm(null);
-      setStatus({ type: "ok", text: "Dokumentasi berhasil disimpan!" });
+      setStatus({ type: "ok", text: "Dokumentasi (ID & EN) berhasil disimpan!" });
       load();
     }
     setSaving(false);
@@ -96,25 +145,30 @@ export default function AdminDokumentasiPage() {
             Manajemen Dokumentasi & Galeri
           </h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Mendukung upload foto, upload video, URL langsung, YouTube, maupun tautan Google Drive.
+            Mendukung upload foto/video, URL, YouTube, dan Google Drive (ID & EN).
           </p>
         </div>
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setEditLang("en");
             setForm({
               title: "",
-              category: CATEGORIES[0],
+              title_en: "",
+              category: CATEGORIES[0][0],
+              category_en: CATEGORIES[0][1],
               description: "",
+              description_en: "",
               media_type: "image",
               source_type: "upload",
               media_url: "",
               thumbnail_url: "",
               event_date: new Date().toISOString().slice(0, 10),
               location: "",
+              location_en: "",
               sort_order: items.length + 1,
-            })
-          }
+            });
+          }}
           className="inline-flex items-center gap-2 rounded-xl bg-[#1B4332] px-5 py-3 text-[13.5px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
         >
           <Plus className="h-4 w-4" /> Tambah Dokumentasi
@@ -139,7 +193,10 @@ export default function AdminDokumentasiPage() {
           const resolved = resolveMediaUrls(item.media_url, item.media_type, item.source_type);
           const thumb = item.thumbnail_url || resolved.thumbnailUrl || resolved.displayUrl;
           return (
-            <div key={item.id} className="flex flex-col overflow-hidden rounded-3xl border border-[#DFDDD3] bg-white shadow-xs">
+            <div
+              key={item.id}
+              className="flex flex-col overflow-hidden rounded-3xl border border-[#DFDDD3] bg-white shadow-xs"
+            >
               <div className="relative h-40 bg-[#102A1F]">
                 {thumb ? (
                   <img src={thumb} alt={item.title} className="h-full w-full object-cover" />
@@ -149,7 +206,11 @@ export default function AdminDokumentasiPage() {
                   </div>
                 )}
                 <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
-                  {item.media_type === "video" ? <Film className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+                  {item.media_type === "video" ? (
+                    <Film className="h-3 w-3" />
+                  ) : (
+                    <ImageIcon className="h-3 w-3" />
+                  )}
                   {item.source_type.toUpperCase()}
                 </span>
               </div>
@@ -161,7 +222,10 @@ export default function AdminDokumentasiPage() {
                 <div className="mt-auto pt-3 flex justify-end gap-1.5 border-t border-[#EFECE4]">
                   <button
                     type="button"
-                    onClick={() => setForm(item)}
+                    onClick={() => {
+                      setEditLang("en");
+                      setForm(item);
+                    }}
                     className="rounded-lg border border-[#DFDDD3] px-2.5 py-1.5 text-[12px] font-semibold text-[#1B4332] cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -195,11 +259,26 @@ export default function AdminDokumentasiPage() {
               </button>
             </div>
 
+            <AdminLangBar
+              compact
+              lang={editLang}
+              onChange={setEditLang}
+              onAutoTranslate={handleAutoTranslate}
+              translating={translating}
+            />
+
             <input
-              required
-              placeholder="Judul dokumentasi"
-              value={form.title || ""}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder={
+                editLang === "en" ? "Documentation title (English)" : "Judul dokumentasi (ID)"
+              }
+              value={editLang === "en" ? form.title_en || "" : form.title || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, title_en: e.target.value }
+                    : { ...form, title: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
             />
 
@@ -207,12 +286,21 @@ export default function AdminDokumentasiPage() {
               <div>
                 <label className="mb-1 block text-[11.5px] font-semibold">Kategori</label>
                 <select
-                  value={form.category || CATEGORIES[0]}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  value={form.category || CATEGORIES[0][0]}
+                  onChange={(e) => {
+                    const found = CATEGORIES.find(([id]) => id === e.target.value);
+                    setForm({
+                      ...form,
+                      category: e.target.value,
+                      category_en: found?.[1] || form.category_en || "",
+                    });
+                  }}
                   className="w-full rounded-xl border border-[#D8DCD6] px-2.5 py-2 text-[13px]"
                 >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                  {CATEGORIES.map(([id, en]) => (
+                    <option key={id} value={id}>
+                      {editLang === "en" ? en : id}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -231,7 +319,9 @@ export default function AdminDokumentasiPage() {
                 <label className="mb-1 block text-[11.5px] font-semibold">Sumber</label>
                 <select
                   value={form.source_type || "upload"}
-                  onChange={(e) => setForm({ ...form, source_type: e.target.value as MediaSourceType })}
+                  onChange={(e) =>
+                    setForm({ ...form, source_type: e.target.value as MediaSourceType })
+                  }
                   className="w-full rounded-xl border border-[#D8DCD6] px-2.5 py-2 text-[13px]"
                 >
                   <option value="upload">Upload File</option>
@@ -245,7 +335,7 @@ export default function AdminDokumentasiPage() {
             <div>
               <label className="mb-1 block text-[12px] font-semibold">
                 {form.source_type === "gdrive"
-                  ? "Tautan Share Google Drive (pastikan akses 'Anyone with the link')"
+                  ? "Tautan Share Google Drive (akses 'Anyone with the link')"
                   : form.source_type === "youtube"
                   ? "URL Video YouTube"
                   : form.media_type === "video"
@@ -263,9 +353,17 @@ export default function AdminDokumentasiPage() {
 
             <textarea
               rows={3}
-              placeholder="Deskripsi kegiatan..."
-              value={form.description || ""}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder={
+                editLang === "en" ? "Activity description (English)..." : "Deskripsi kegiatan (ID)..."
+              }
+              value={editLang === "en" ? form.description_en || "" : form.description || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, description_en: e.target.value }
+                    : { ...form, description: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2 text-[14px]"
             />
 
@@ -278,18 +376,32 @@ export default function AdminDokumentasiPage() {
               />
               <input
                 type="text"
-                placeholder="Lokasi kegiatan"
-                value={form.location || ""}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                placeholder={editLang === "en" ? "Location (English)" : "Lokasi kegiatan (ID)"}
+                value={editLang === "en" ? form.location_en || "" : form.location || ""}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, location_en: e.target.value }
+                      : { ...form, location: e.target.value }
+                  )
+                }
                 className="rounded-xl border border-[#D8DCD6] px-3 py-2 text-[13.5px]"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE4]">
-              <button type="button" onClick={() => setForm(null)} className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setForm(null)}
+                className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer"
+              >
                 Batal
               </button>
-              <button type="submit" disabled={saving} className="rounded-xl bg-[#1B4332] px-5 py-2 text-[13.5px] font-bold text-white cursor-pointer">
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-[#1B4332] px-5 py-2 text-[13.5px] font-bold text-white cursor-pointer"
+              >
                 {saving ? "Menyimpan..." : "Simpan Dokumentasi"}
               </button>
             </div>

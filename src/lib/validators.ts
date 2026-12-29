@@ -35,56 +35,105 @@ export const contactMessageSchema = z.object({
   message: z.string().trim().min(10, "Pesan minimal 10 karakter").max(4000),
 });
 
-export const programSchema = z.object({
-  slug: z.string().trim().max(120).optional(),
-  number_label: z.string().trim().min(1).max(10),
-  title: z.string().trim().min(3, "Judul wajib diisi").max(180),
-  category: z.string().trim().min(2).max(100),
-  summary: z.string().trim().min(10).max(600),
-  content: z.string().trim().min(20).max(15000),
-  location: z.string().trim().max(180).optional().default("Indonesia"),
-  impact_points: z.array(z.string().trim().min(1).max(240)).max(12).optional().default([]),
-  image_url: safeUrlSchema.optional().default(""),
-  is_featured: z.union([z.boolean(), z.number()]).optional().default(true),
-  is_active: z.union([z.boolean(), z.number()]).optional().default(true),
-  sort_order: z.number().int().min(0).max(999).optional().default(0),
-});
+export const programSchema = z
+  .object({
+    slug: z.string().trim().max(120).optional(),
+    number_label: z.string().trim().min(1).max(10),
+    title: z.string().trim().max(180).optional().default(""),
+    title_en: z.string().trim().max(180).optional().default(""),
+    category: z.string().trim().max(100).optional().default(""),
+    category_en: z.string().trim().max(100).optional().default(""),
+    summary: z.string().trim().max(600).optional().default(""),
+    summary_en: z.string().trim().max(600).optional().default(""),
+    content: z.string().trim().max(15000).optional().default(""),
+    content_en: z.string().trim().max(15000).optional().default(""),
+    location: z.string().trim().max(180).optional().default("Indonesia"),
+    location_en: z.string().trim().max(180).optional().default(""),
+    impact_points: z.array(z.string().trim().min(1).max(240)).max(12).optional().default([]),
+    impact_points_en: z.array(z.string().trim().min(1).max(240)).max(12).optional().default([]),
+    image_url: safeUrlSchema.optional().default(""),
+    is_featured: z.union([z.boolean(), z.number()]).optional().default(true),
+    is_active: z.union([z.boolean(), z.number()]).optional().default(true),
+    sort_order: z.number().int().min(0).max(999).optional().default(0),
+  })
+  .refine((d) => d.title.length >= 3 || d.title_en.length >= 3, {
+    message: "Judul program wajib diisi (minimal 3 karakter)",
+  })
+  .refine((d) => d.summary.length >= 10 || d.summary_en.length >= 10, {
+    message: "Ringkasan program minimal 10 karakter",
+  })
+  .refine((d) => d.content.length >= 20 || d.content_en.length >= 20, {
+    message: "Deskripsi lengkap program minimal 20 karakter",
+  });
 
-export const policySchema = z.object({
-  title: z.string().trim().min(3).max(220),
-  category: z.string().trim().min(2).max(100),
-  description: z.string().trim().min(10).max(3000),
-  published_date: z.string().trim().min(4).max(30),
-  document_url: safeUrlSchema.optional().default(""),
-  document_name: z.string().trim().max(240).optional().default(""),
-  status: z.enum(["published", "draft"]).default("published"),
-  sort_order: z.number().int().min(0).max(999).optional().default(0),
-});
+export const policySchema = z
+  .object({
+    title: z.string().trim().max(220).optional().default(""),
+    title_en: z.string().trim().max(220).optional().default(""),
+    category: z.string().trim().min(2).max(100),
+    category_en: z.string().trim().max(100).optional().default(""),
+    description: z.string().trim().max(3000).optional().default(""),
+    description_en: z.string().trim().max(3000).optional().default(""),
+    published_date: z.string().trim().min(4).max(30),
+    document_url: safeUrlSchema.optional().default(""),
+    document_name: z.string().trim().max(240).optional().default(""),
+    status: z.enum(["published", "draft"]).default("published"),
+    sort_order: z.number().int().min(0).max(999).optional().default(0),
+  })
+  .refine((d) => d.title.length >= 3 || d.title_en.length >= 3, {
+    message: "Judul kebijakan wajib diisi (minimal 3 karakter)",
+  })
+  .refine((d) => d.description.length >= 10 || d.description_en.length >= 10, {
+    message: "Deskripsi kebijakan minimal 10 karakter",
+  });
 
-export const documentationSchema = z.object({
-  title: z.string().trim().min(3).max(200),
-  category: z.string().trim().min(2).max(100),
-  description: z.string().trim().max(2000).optional().default(""),
-  media_type: z.enum(["image", "video"]).default("image"),
-  source_type: z.enum(["upload", "url", "gdrive", "youtube"]).default("url"),
-  media_url: requiredSafeUrlSchema,
-  thumbnail_url: safeUrlSchema.optional().default(""),
-  event_date: z.string().trim().max(30).optional().default(""),
-  location: z.string().trim().max(160).optional().default(""),
-  sort_order: z.number().int().min(0).max(999).optional().default(0),
-});
+export const documentationSchema = z
+  .object({
+    title: z.string().trim().max(200).optional().default(""),
+    title_en: z.string().trim().max(200).optional().default(""),
+    category: z.string().trim().min(2).max(100),
+    category_en: z.string().trim().max(100).optional().default(""),
+    description: z.string().trim().max(2000).optional().default(""),
+    description_en: z.string().trim().max(2000).optional().default(""),
+    media_type: z.enum(["image", "video"]).default("image"),
+    source_type: z.enum(["upload", "url", "gdrive", "youtube"]).default("url"),
+    media_url: requiredSafeUrlSchema,
+    thumbnail_url: safeUrlSchema.optional().default(""),
+    event_date: z.string().trim().max(30).optional().default(""),
+    location: z.string().trim().max(160).optional().default(""),
+    location_en: z.string().trim().max(160).optional().default(""),
+    sort_order: z.number().int().min(0).max(999).optional().default(0),
+  })
+  .refine((d) => d.title.length >= 3 || d.title_en.length >= 3, {
+    message: "Judul dokumentasi wajib diisi (minimal 3 karakter)",
+  });
 
-export const articleSchema = z.object({
-  slug: z.string().trim().max(160).optional(),
-  title: z.string().trim().min(4).max(240),
-  category: z.string().trim().min(2).max(100),
-  excerpt: z.string().trim().min(10).max(600),
-  content: z.string().trim().min(20).max(40000),
-  thumbnail_url: safeUrlSchema.optional().default(""),
-  author: z.string().trim().min(2).max(120).default("Tim Redaksi Wanatera"),
-  published_date: z.string().trim().min(4).max(30),
-  status: z.enum(["published", "draft"]).default("published"),
-});
+export const articleSchema = z
+  .object({
+    slug: z.string().trim().max(160).optional(),
+    title: z.string().trim().max(240).optional().default(""),
+    title_en: z.string().trim().max(240).optional().default(""),
+    category: z.string().trim().max(100).optional().default(""),
+    category_en: z.string().trim().max(100).optional().default(""),
+    excerpt: z.string().trim().max(600).optional().default(""),
+    excerpt_en: z.string().trim().max(600).optional().default(""),
+    content: z.string().trim().max(40000).optional().default(""),
+    content_en: z.string().trim().max(40000).optional().default(""),
+    thumbnail_url: safeUrlSchema.optional().default(""),
+    author: z.string().trim().max(120).optional().default("Tim Redaksi Wanatera"),
+    author_en: z.string().trim().max(120).optional().default(""),
+    published_date: z.string().trim().min(4).max(30),
+    status: z.enum(["published", "draft"]).default("published"),
+  })
+  .refine((d) => d.title.length >= 4 || d.title_en.length >= 4, {
+    message: "Judul artikel minimal 4 karakter",
+  })
+  .refine((d) => d.excerpt.length >= 10 || d.excerpt_en.length >= 10, {
+    message: "Ringkasan artikel minimal 10 karakter",
+  })
+  .refine((d) => d.content.length >= 20 || d.content_en.length >= 20, {
+    message: "Isi artikel minimal 20 karakter",
+  });
 
 export const statisticUpdateSchema = z.object({
   items: z
@@ -92,10 +141,12 @@ export const statisticUpdateSchema = z.object({
       z.object({
         id: z.number().int().positive(),
         label: z.string().trim().min(2).max(120),
+        label_en: z.string().trim().max(120).optional().default(""),
         value: z.number().int().min(0).max(100000000),
         start_value: z.number().int().min(0).max(100000),
         suffix: z.string().trim().max(10),
         description: z.string().trim().max(240).optional().default(""),
+        description_en: z.string().trim().max(240).optional().default(""),
       })
     )
     .min(1)
@@ -105,8 +156,11 @@ export const statisticUpdateSchema = z.object({
 export const teamMemberSchema = z.object({
   name: z.string().trim().min(2).max(140),
   role: z.string().trim().min(2).max(140),
+  role_en: z.string().trim().max(140).optional().default(""),
   division: z.string().trim().max(120).optional().default("Pengurus Inti"),
+  division_en: z.string().trim().max(120).optional().default(""),
   bio: z.string().trim().max(1500).optional().default(""),
+  bio_en: z.string().trim().max(1500).optional().default(""),
   photo_url: safeUrlSchema.optional().default(""),
   sort_order: z.number().int().min(0).max(999).optional().default(0),
 });
@@ -118,9 +172,11 @@ export const socialLinkSchema = z.object({
         id: z.number().int().positive().optional(),
         platform: z.string().trim().min(2).max(40),
         label: z.string().trim().min(2).max(80),
+        label_en: z.string().trim().max(80).optional().default(""),
         handle: z.string().trim().max(100),
         url: safeUrlSchema,
         description: z.string().trim().max(500).optional().default(""),
+        description_en: z.string().trim().max(500).optional().default(""),
         is_active: z.union([z.boolean(), z.number()]).default(true),
         sort_order: z.number().int().min(0).max(99).default(0),
       })
@@ -132,6 +188,7 @@ export const socialLinkSchema = z.object({
 export const navItemSchema = z.object({
   id: z.number().int().positive().optional(),
   label: z.string().trim().min(1).max(60),
+  label_en: z.string().trim().max(60).optional().default(""),
   href: z
     .string()
     .trim()

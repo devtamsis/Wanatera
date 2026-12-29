@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/auth";
 import { getDocumentation } from "@/lib/content";
 import { dbRun, logActivity } from "@/lib/db";
 import { resolveMediaUrls } from "@/lib/media";
+import { syncBilingualPair } from "@/lib/translate";
 import { documentationSchema } from "@/lib/validators";
 
 export async function GET() {
@@ -26,6 +27,19 @@ export async function POST(req: Request) {
       );
     }
 
+    const [titleSync, catSync, descSync, locSync] = await Promise.all([
+      syncBilingualPair({ idValue: parsed.data.title, enValue: parsed.data.title_en || "" }),
+      syncBilingualPair({ idValue: parsed.data.category, enValue: parsed.data.category_en || "" }),
+      syncBilingualPair({
+        idValue: parsed.data.description || "",
+        enValue: parsed.data.description_en || "",
+      }),
+      syncBilingualPair({
+        idValue: parsed.data.location || "",
+        enValue: parsed.data.location_en || "",
+      }),
+    ]);
+
     const resolved = resolveMediaUrls(
       parsed.data.media_url,
       parsed.data.media_type,
@@ -35,18 +49,22 @@ export async function POST(req: Request) {
 
     const result = await dbRun(
       `INSERT INTO documentation
-        (title, category, description, media_type, source_type, media_url, thumbnail_url, event_date, location, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (title, title_en, category, category_en, description, description_en, media_type, source_type, media_url, thumbnail_url, event_date, location, location_en, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        parsed.data.title,
-        parsed.data.category,
-        parsed.data.description || "",
+        titleSync.id,
+        titleSync.en,
+        catSync.id,
+        catSync.en,
+        descSync.id,
+        descSync.en,
         parsed.data.media_type,
         parsed.data.source_type,
         parsed.data.media_url,
         finalThumb,
         parsed.data.event_date || "",
-        parsed.data.location || "",
+        locSync.id,
+        locSync.en,
         parsed.data.sort_order ?? 0,
       ]
     );
@@ -55,11 +73,18 @@ export async function POST(req: Request) {
       { id: auth.admin.id, name: auth.admin.name },
       "CREATE",
       "Dokumentasi",
-      `Menambah dokumentasi: ${parsed.data.title}`
+      `Menambah dokumentasi: ${titleSync.id} (ID & EN)`
     );
-    revalidatePath("/");
+    revalidatePath("/", "layout");
     revalidatePath("/dokumentasi");
-    return NextResponse.json({ ok: true, id: result.lastInsertRowid }, { status: 201 });
+    return NextResponse.json(
+      {
+        ok: true,
+        id: result.lastInsertRowid,
+        translationOk: titleSync.ok && catSync.ok && descSync.ok && locSync.ok,
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("Create doc error:", err);
     return NextResponse.json({ error: "Gagal menambah dokumentasi." }, { status: 500 });

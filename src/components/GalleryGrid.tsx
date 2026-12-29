@@ -17,6 +17,15 @@ export const GALLERY_CATEGORIES = [
   "Kegiatan Organisasi",
 ];
 
+const DEFAULT_DOC_CAT_EN: Record<string, string> = {
+  "Kegiatan Petani": "Farmer Activities",
+  Agroforestri: "Agroforestry",
+  "Penanaman Pohon": "Tree Planting",
+  "Konservasi Lingkungan": "Environmental Conservation",
+  "Pelatihan dan Edukasi": "Training & Education",
+  "Kegiatan Organisasi": "Organizational Activities",
+};
+
 interface GalleryGridProps {
   items: DocumentationItem[];
   showFilters?: boolean;
@@ -38,6 +47,13 @@ export function GalleryGrid({
       ? items
       : items.filter((item) => item.category === selectedCategory);
   const filtered = localizeDocs(filteredRaw, lang);
+  const categoryLabelMap = new Map<string, string>();
+  for (const it of items) {
+    if (!categoryLabelMap.has(it.category)) {
+      categoryLabelMap.set(it.category, lang === "en" ? it.category_en || it.category : it.category);
+    }
+  }
+  const allCategories = Array.from(new Set([...GALLERY_CATEGORIES, ...items.map((it) => it.category)]));
 
   const visibleItems = maxItems ? filtered.slice(0, maxItems) : filtered;
   const activeItem = lightboxIdx !== null ? visibleItems[lightboxIdx] : null;
@@ -69,7 +85,7 @@ export function GalleryGrid({
     <div>
       {showFilters && (
         <div className="mb-10 flex flex-wrap gap-2">
-          {GALLERY_CATEGORIES.map((cat) => {
+          {allCategories.map((cat) => {
             const active = selectedCategory === cat;
             return (
               <button
@@ -85,7 +101,10 @@ export function GalleryGrid({
                     : "bg-[var(--cream)] text-[var(--forest-deep)] border border-[var(--border-natural)] hover:border-[var(--forest-mid)] hover:bg-[var(--sage-pale)]"
                 }`}
               >
-                {localizeDocCategory(cat, lang)}
+                {cat === "Semua"
+                  ? localizeDocCategory(cat, lang)
+                  : categoryLabelMap.get(cat) ||
+                    (lang === "en" ? DEFAULT_DOC_CAT_EN[cat] || cat : cat)}
               </button>
             );
           })}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { dbGet, dbRun, logActivity } from "@/lib/db";
+import { syncBilingualPair } from "@/lib/translate";
 import { policySchema } from "@/lib/validators";
 
 export async function PUT(
@@ -26,15 +27,54 @@ export async function PUT(
       );
     }
 
-    const info = await dbRun(
+    const old = await dbGet<{
+      title: string;
+      title_en: string;
+      category: string;
+      category_en: string;
+      description: string;
+      description_en: string;
+    }>(
+      "SELECT title, title_en, category, category_en, description, description_en FROM policies WHERE id = ?",
+      [id]
+    );
+    if (!old) {
+      return NextResponse.json({ error: "Kebijakan tidak ditemukan." }, { status: 404 });
+    }
+
+    const [titleSync, catSync, descSync] = await Promise.all([
+      syncBilingualPair({
+        idValue: parsed.data.title,
+        enValue: parsed.data.title_en || "",
+        oldIdValue: old.title,
+        oldEnValue: old.title_en,
+      }),
+      syncBilingualPair({
+        idValue: parsed.data.category,
+        enValue: parsed.data.category_en || "",
+        oldIdValue: old.category,
+        oldEnValue: old.category_en,
+      }),
+      syncBilingualPair({
+        idValue: parsed.data.description,
+        enValue: parsed.data.description_en || "",
+        oldIdValue: old.description,
+        oldEnValue: old.description_en,
+      }),
+    ]);
+
+    await dbRun(
       `UPDATE policies
-       SET title = ?, category = ?, description = ?, published_date = ?,
-           document_url = ?, document_name = ?, status = ?, sort_order = ?, updated_at = ?
+       SET title = ?, title_en = ?, category = ?, category_en = ?, description = ?, description_en = ?,
+           published_date = ?, document_url = ?, document_name = ?, status = ?, sort_order = ?, updated_at = ?
        WHERE id = ?`,
       [
-        parsed.data.title,
-        parsed.data.category,
-        parsed.data.description,
+        titleSync.id,
+        titleSync.en,
+        catSync.id,
+        catSync.en,
+        descSync.id,
+        descSync.en,
         parsed.data.published_date,
         parsed.data.document_url || "",
         parsed.data.document_name || "",
@@ -45,18 +85,17 @@ export async function PUT(
       ]
     );
 
-    if (info.changes === 0) {
-      return NextResponse.json({ error: "Kebijakan tidak ditemukan." }, { status: 404 });
-    }
-
     await logActivity(
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Kebijakan",
-      `Memperbarui kebijakan: ${parsed.data.title}`
+      `Memperbarui kebijakan: ${titleSync.id} (ID & EN)`
     );
     revalidatePath("/kebijakan");
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      translationOk: titleSync.ok && catSync.ok && descSync.ok,
+    });
   } catch (err) {
     console.error("Update policy error:", err);
     return NextResponse.json({ error: "Gagal memperbarui kebijakan." }, { status: 500 });

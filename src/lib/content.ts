@@ -5,6 +5,13 @@ import {
   DEFAULT_HOME_CONTENT,
   DEFAULT_SITE_SETTINGS,
 } from "./seed";
+import {
+  DEFAULT_ABOUT_CONTENT_EN_OVERRIDE,
+  DEFAULT_CONTACT_SETTINGS_EN_OVERRIDE,
+  DEFAULT_HOME_CONTENT_EN_OVERRIDE,
+  DEFAULT_SITE_SETTINGS_EN_OVERRIDE,
+} from "./bilingual-defaults";
+import type { Locale } from "./i18n";
 import type {
   AboutPageContent,
   ArticleItem,
@@ -22,31 +29,100 @@ import type {
   TeamMember,
 } from "./types";
 
-export async function getSiteSettings(): Promise<SiteSettings> {
-  return {
+export async function getSiteSettings(lang: Locale = "id"): Promise<SiteSettings> {
+  const base = {
     ...DEFAULT_SITE_SETTINGS,
     ...(await getSettingJson<Partial<SiteSettings>>("site", {})),
   };
+  if (lang !== "en") return base;
+  const en = await getSettingJson<Partial<SiteSettings>>("site_en", {});
+  return {
+    ...base,
+    ...DEFAULT_SITE_SETTINGS_EN_OVERRIDE,
+    ...en,
+    // Shared non-language fields always come from base
+    site_name: base.site_name,
+    site_short_name: base.site_short_name,
+    og_image: base.og_image,
+    logo_url: base.logo_url,
+    favicon_url: base.favicon_url,
+    copyright_text: base.copyright_text,
+    color_forest: base.color_forest,
+    color_dark: base.color_dark,
+    color_sage: base.color_sage,
+    color_cream: base.color_cream,
+    color_earth: base.color_earth,
+  };
 }
 
-export async function getHomeContent(): Promise<HomeSectionContent> {
-  return {
+export async function getHomeContent(lang: Locale = "id"): Promise<HomeSectionContent> {
+  const base = {
     ...DEFAULT_HOME_CONTENT,
     ...(await getSettingJson<Partial<HomeSectionContent>>("home", {})),
   };
-}
-
-export async function getAboutContent(): Promise<AboutPageContent> {
+  if (lang !== "en") return base;
+  const en = await getSettingJson<Partial<HomeSectionContent>>("home_en", {});
   return {
-    ...DEFAULT_ABOUT_CONTENT,
-    ...(await getSettingJson<Partial<AboutPageContent>>("about", {})),
+    ...base,
+    ...DEFAULT_HOME_CONTENT_EN_OVERRIDE,
+    ...en,
+    // Shared media, links, and section visibility flags always come from base
+    hero_image: base.hero_image,
+    hero_cta_primary_href: base.hero_cta_primary_href,
+    hero_cta_secondary_href: base.hero_cta_secondary_href,
+    show_stats_note: base.show_stats_note,
+    about_image_main: base.about_image_main,
+    about_image_secondary: base.about_image_secondary,
+    about_image_tertiary: base.about_image_tertiary,
+    show_about: base.show_about,
+    show_programs: base.show_programs,
+    wanatani_image: base.wanatani_image,
+    wanatani_diagram: base.wanatani_diagram,
+    show_wanatani: base.show_wanatani,
+    farmer_images: base.farmer_images,
+    show_farmer: base.show_farmer,
+    show_gallery: base.show_gallery,
+    show_articles: base.show_articles,
+    cta_image: base.cta_image,
+    cta_primary_href: base.cta_primary_href,
+    cta_secondary_href: base.cta_secondary_href,
+    show_cta: base.show_cta,
   };
 }
 
-export async function getContactSettings(): Promise<ContactSettings> {
+export async function getAboutContent(lang: Locale = "id"): Promise<AboutPageContent> {
+  const base = {
+    ...DEFAULT_ABOUT_CONTENT,
+    ...(await getSettingJson<Partial<AboutPageContent>>("about", {})),
+  };
+  if (lang !== "en") return base;
+  const en = await getSettingJson<Partial<AboutPageContent>>("about_en", {});
   return {
+    ...base,
+    ...DEFAULT_ABOUT_CONTENT_EN_OVERRIDE,
+    ...en,
+    profile_image: base.profile_image,
+  };
+}
+
+export async function getContactSettings(lang: Locale = "id"): Promise<ContactSettings> {
+  const base = {
     ...DEFAULT_CONTACT_SETTINGS,
     ...(await getSettingJson<Partial<ContactSettings>>("contact", {})),
+  };
+  if (lang !== "en") return base;
+  const en = await getSettingJson<Partial<ContactSettings>>("contact_en", {});
+  return {
+    ...base,
+    ...DEFAULT_CONTACT_SETTINGS_EN_OVERRIDE,
+    ...en,
+    email: base.email,
+    whatsapp: base.whatsapp,
+    phone: base.phone,
+    address: base.address,
+    city: base.city,
+    maps_embed_url: base.maps_embed_url,
+    maps_link_url: base.maps_link_url,
   };
 }
 

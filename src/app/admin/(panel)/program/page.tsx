@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 import type { ProgramItem } from "@/lib/types";
 import { parseJsonArray } from "@/lib/media";
 
@@ -11,26 +12,38 @@ interface ProgramForm {
   id?: number;
   number_label: string;
   title: string;
+  title_en: string;
   category: string;
+  category_en: string;
   summary: string;
+  summary_en: string;
   content: string;
+  content_en: string;
   location: string;
+  location_en: string;
   impact_text: string;
+  impact_text_en: string;
   image_url: string;
   sort_order: number;
   is_active: boolean;
 }
 
 const EMPTY_FORM: ProgramForm = {
-  number_label: "07",
+  number_label: "06",
   title: "",
+  title_en: "",
   category: "Agroforestri & Tata Lahan",
+  category_en: "Agroforestry & Land Use",
   summary: "",
+  summary_en: "",
   content: "",
+  content_en: "",
   location: "Indonesia",
+  location_en: "Indonesia",
   impact_text: "",
+  impact_text_en: "",
   image_url: "",
-  sort_order: 7,
+  sort_order: 6,
   is_active: true,
 };
 
@@ -38,6 +51,8 @@ export default function AdminProgramsPage() {
   const [items, setItems] = useState<ProgramItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<ProgramForm | null>(null);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
+  const [translating, setTranslating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ProgramItem | null>(null);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -54,19 +69,76 @@ export default function AdminProgramsPage() {
   }, []);
 
   const openEdit = (p: ProgramItem) => {
+    setEditLang("en");
     setForm({
       id: p.id,
       number_label: p.number_label,
       title: p.title,
+      title_en: p.title_en || "",
       category: p.category,
+      category_en: p.category_en || "",
       summary: p.summary,
+      summary_en: p.summary_en || "",
       content: p.content,
+      content_en: p.content_en || "",
       location: p.location,
+      location_en: p.location_en || "",
       impact_text: parseJsonArray<string>(p.impact_points, []).join("\n"),
+      impact_text_en: parseJsonArray<string>(p.impact_points_en || "[]", []).join("\n"),
       image_url: p.image_url,
       sort_order: p.sort_order,
       is_active: p.is_active === 1,
     });
+  };
+
+  const handleAutoTranslate = async () => {
+    if (!form) return;
+    setTranslating(true);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const texts = [
+      from === "id" ? form.title : form.title_en || form.title,
+      from === "id" ? form.category : form.category_en || form.category,
+      from === "id" ? form.location : form.location_en || form.location,
+      from === "id" ? form.summary : form.summary_en || form.summary,
+      from === "id" ? form.content : form.content_en || form.content,
+      from === "id" ? form.impact_text : form.impact_text_en || form.impact_text,
+    ];
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setForm((prev) =>
+          prev
+            ? to === "en"
+              ? {
+                  ...prev,
+                  title_en: json.texts[0] ?? prev.title_en,
+                  category_en: json.texts[1] ?? prev.category_en,
+                  location_en: json.texts[2] ?? prev.location_en,
+                  summary_en: json.texts[3] ?? prev.summary_en,
+                  content_en: json.texts[4] ?? prev.content_en,
+                  impact_text_en: json.texts[5] ?? prev.impact_text_en,
+                }
+              : {
+                  ...prev,
+                  title: json.texts[0] ?? prev.title,
+                  category: json.texts[1] ?? prev.category,
+                  location: json.texts[2] ?? prev.location,
+                  summary: json.texts[3] ?? prev.summary,
+                  content: json.texts[4] ?? prev.content,
+                  impact_text: json.texts[5] ?? prev.impact_text,
+                }
+            : prev
+        );
+      }
+    } finally {
+      setTranslating(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -77,11 +149,17 @@ export default function AdminProgramsPage() {
     const payload = {
       number_label: form.number_label,
       title: form.title,
+      title_en: form.title_en,
       category: form.category,
+      category_en: form.category_en,
       summary: form.summary,
+      summary_en: form.summary_en,
       content: form.content,
+      content_en: form.content_en,
       location: form.location,
+      location_en: form.location_en,
       impact_points: form.impact_text.split("\n").map((s) => s.trim()).filter(Boolean),
+      impact_points_en: form.impact_text_en.split("\n").map((s) => s.trim()).filter(Boolean),
       image_url: form.image_url,
       sort_order: Number(form.sort_order) || 0,
       is_active: form.is_active,
@@ -100,7 +178,10 @@ export default function AdminProgramsPage() {
       setStatus({ type: "err", text: json.error || "Gagal menyimpan program." });
     } else {
       setForm(null);
-      setStatus({ type: "ok", text: form.id ? "Program diperbarui!" : "Program baru ditambahkan!" });
+      setStatus({
+        type: "ok",
+        text: form.id ? "Program (ID & EN) diperbarui!" : "Program baru ditambahkan!",
+      });
       load();
     }
     setSaving(false);
@@ -128,22 +209,21 @@ export default function AdminProgramsPage() {
     <div className="space-y-7">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-medium text-[#102A1F]">
-            Manajemen Program
-          </h1>
+          <h1 className="font-serif text-3xl font-medium text-[#102A1F]">Manajemen Program</h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Tambah, edit, hapus, atur foto, urutan, dan detail setiap program strategis yayasan.
+            Tambah, edit, hapus, atur foto, urutan, dan detail setiap program (ID & EN).
           </p>
         </div>
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setEditLang("en");
             setForm({
               ...EMPTY_FORM,
               number_label: String(items.length + 1).padStart(2, "0"),
               sort_order: items.length + 1,
-            })
-          }
+            });
+          }}
           className="inline-flex items-center gap-2 rounded-xl bg-[#1B4332] px-5 py-3 text-[13.5px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
         >
           <Plus className="h-4 w-4" /> Tambah Program
@@ -186,7 +266,7 @@ export default function AdminProgramsPage() {
             </div>
             <div className="flex flex-1 flex-col p-5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7A5236]">
-                {p.category}
+                {p.category_en || p.category}
               </p>
               <h3 className="mt-1 font-serif text-xl font-medium text-[#102A1F]">{p.title}</h3>
               <p className="mt-2 flex-1 text-[13.5px] text-[#4E5E56] line-clamp-2">{p.summary}</p>
@@ -227,6 +307,14 @@ export default function AdminProgramsPage() {
               </button>
             </div>
 
+            <AdminLangBar
+              compact
+              lang={editLang}
+              onChange={setEditLang}
+              onAutoTranslate={handleAutoTranslate}
+              translating={translating}
+            />
+
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="mb-1 block text-[12px] font-semibold">Nomor Label</label>
@@ -261,66 +349,110 @@ export default function AdminProgramsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[12px] font-semibold">Judul Program</label>
+                <label className="mb-1 block text-[12px] font-semibold">
+                  {editLang === "en" ? "Judul Program (EN)" : "Judul Program (ID)"}
+                </label>
                 <input
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  value={editLang === "en" ? form.title_en : form.title}
+                  onChange={(e) =>
+                    setForm(
+                      editLang === "en"
+                        ? { ...form, title_en: e.target.value }
+                        : { ...form, title: e.target.value }
+                    )
+                  }
                   className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px]"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-semibold">Kategori</label>
+                <label className="mb-1 block text-[12px] font-semibold">
+                  {editLang === "en" ? "Kategori (EN)" : "Kategori (ID)"}
+                </label>
                 <input
-                  required
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  value={editLang === "en" ? form.category_en : form.category}
+                  onChange={(e) =>
+                    setForm(
+                      editLang === "en"
+                        ? { ...form, category_en: e.target.value }
+                        : { ...form, category: e.target.value }
+                    )
+                  }
                   className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-semibold">Wilayah / Lokasi</label>
+              <label className="mb-1 block text-[12px] font-semibold">
+                {editLang === "en" ? "Wilayah / Lokasi (EN)" : "Wilayah / Lokasi (ID)"}
+              </label>
               <input
-                value={form.location}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px]"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[12px] font-semibold">Ringkasan Kartu</label>
-              <textarea
-                required
-                rows={2}
-                value={form.summary}
-                onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                value={editLang === "en" ? form.location_en : form.location}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, location_en: e.target.value }
+                      : { ...form, location: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px]"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-[12px] font-semibold">
-                Deskripsi Lengkap (pisahkan paragraf dengan baris kosong)
+                {editLang === "en" ? "Ringkasan Kartu (EN)" : "Ringkasan Kartu (ID)"}
               </label>
               <textarea
-                required
-                rows={5}
-                value={form.content}
-                onChange={(e) => setForm({ ...form, content: e.target.value })}
+                rows={2}
+                value={editLang === "en" ? form.summary_en : form.summary}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, summary_en: e.target.value }
+                      : { ...form, summary: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px]"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-[12px] font-semibold">
-                Poin Fokus / Dampak (1 baris = 1 poin)
+                {editLang === "en"
+                  ? "Deskripsi Lengkap (EN, pisahkan paragraf dengan baris kosong)"
+                  : "Deskripsi Lengkap (ID, pisahkan paragraf dengan baris kosong)"}
+              </label>
+              <textarea
+                rows={5}
+                value={editLang === "en" ? form.content_en : form.content}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, content_en: e.target.value }
+                      : { ...form, content: e.target.value }
+                  )
+                }
+                className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-semibold">
+                {editLang === "en"
+                  ? "Poin Fokus / Dampak (EN, 1 baris = 1 poin)"
+                  : "Poin Fokus / Dampak (ID, 1 baris = 1 poin)"}
               </label>
               <textarea
                 rows={3}
-                value={form.impact_text}
-                onChange={(e) => setForm({ ...form, impact_text: e.target.value })}
+                value={editLang === "en" ? form.impact_text_en : form.impact_text}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, impact_text_en: e.target.value }
+                      : { ...form, impact_text: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[13.5px]"
               />
             </div>
@@ -334,10 +466,18 @@ export default function AdminProgramsPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE4]">
-              <button type="button" onClick={() => setForm(null)} className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setForm(null)}
+                className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer"
+              >
                 Batal
               </button>
-              <button type="submit" disabled={saving} className="rounded-xl bg-[#1B4332] px-6 py-2 text-[13.5px] font-bold text-white cursor-pointer">
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-[#1B4332] px-6 py-2 text-[13.5px] font-bold text-white cursor-pointer"
+              >
                 {saving ? "Menyimpan..." : "Simpan Program"}
               </button>
             </div>

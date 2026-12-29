@@ -15,11 +15,11 @@ import { ScrollProgress } from "@/components/ScrollProgress";
 export const dynamic = "force-dynamic";
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const [lang, settings, navItems, contact, socialLinks] = await Promise.all([
-    getLocale(),
-    getSiteSettings(),
+  const lang = await getLocale();
+  const [settings, navItems, contact, socialLinks] = await Promise.all([
+    getSiteSettings(lang),
     getNavTree(true),
-    getContactSettings(),
+    getContactSettings(lang),
     getSocialLinks(true),
   ]);
 

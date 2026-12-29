@@ -4,15 +4,19 @@ import React, { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, CheckCircle2, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { NavItem } from "@/lib/types";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 
 export default function AdminNavbarPage() {
   const [items, setItems] = useState<NavItem[]>([]);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<NavItem | null>(null);
 
   const [newLabel, setNewLabel] = useState("");
+  const [newLabelEn, setNewLabelEn] = useState("");
   const [newHref, setNewHref] = useState("/");
   const [newParentId, setNewParentId] = useState<string>("");
 
@@ -27,7 +31,9 @@ export default function AdminNavbarPage() {
     load();
   }, []);
 
-  const topItems = items.filter((i) => i.parent_id === null).sort((a, b) => a.sort_order - b.sort_order);
+  const topItems = items
+    .filter((i) => i.parent_id === null)
+    .sort((a, b) => a.sort_order - b.sort_order);
 
   const updateField = (id: number, patch: Partial<NavItem>) => {
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
@@ -49,6 +55,38 @@ export default function AdminNavbarPage() {
     setItems((prev) => prev.map((it) => map.get(it.id) || it));
   };
 
+  const handleAutoTranslate = async () => {
+    if (items.length === 0) return;
+    setTranslating(true);
+    setStatus(null);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const texts = items.map((it) => (from === "id" ? it.label : it.label_en || it.label));
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setItems((prev) =>
+          prev.map((it, i) =>
+            to === "en"
+              ? { ...it, label_en: data.texts[i] ?? it.label_en }
+              : { ...it, label: data.texts[i] ?? it.label }
+          )
+        );
+        setStatus({
+          type: "ok",
+          text: `Label navbar diterjemahkan (${from.toUpperCase()} → ${to.toUpperCase()}). Klik Simpan Perubahan.`,
+        });
+      }
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     setStatus(null);
@@ -62,7 +100,10 @@ export default function AdminNavbarPage() {
       setStatus({ type: "err", text: data.error || "Gagal menyimpan." });
     } else {
       setItems(data.items || items);
-      setStatus({ type: "ok", text: "Navigasi website berhasil diperbarui!" });
+      setStatus({
+        type: "ok",
+        text: "Navigasi website berhasil diperbarui untuk versi English & Indonesia!",
+      });
     }
     setSaving(false);
   };
@@ -76,6 +117,7 @@ export default function AdminNavbarPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         label: newLabel.trim(),
+        label_en: newLabelEn.trim(),
         href: newHref.trim() || "/",
         parent_id: parentId,
         sort_order: items.length + 1,
@@ -85,9 +127,10 @@ export default function AdminNavbarPage() {
     });
     if (res.ok) {
       setNewLabel("");
+      setNewLabelEn("");
       setNewHref("/");
       setNewParentId("");
-      setStatus({ type: "ok", text: "Menu baru berhasil ditambahkan!" });
+      setStatus({ type: "ok", text: "Menu baru berhasil ditambahkan (ID & EN diselaraskan)!" });
       load();
     }
   };
@@ -111,14 +154,12 @@ export default function AdminNavbarPage() {
   }
 
   return (
-    <div className="space-y-7 max-w-5xl">
+    <div className="space-y-6 max-w-5xl">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-medium text-[#102A1F]">
-            Manajemen Navbar
-          </h1>
+          <h1 className="font-serif text-3xl font-medium text-[#102A1F]">Manajemen Navbar</h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Ubah nama menu, urutan, tautan tujuan, status aktif, serta submenu dropdown FOR YOU!.
+            Ubah nama menu (English & Indonesia), urutan, tautan tujuan, dan submenu dropdown.
           </p>
         </div>
         <button
@@ -131,6 +172,13 @@ export default function AdminNavbarPage() {
           <span>Simpan Urutan & Perubahan</span>
         </button>
       </div>
+
+      <AdminLangBar
+        lang={editLang}
+        onChange={setEditLang}
+        onAutoTranslate={handleAutoTranslate}
+        translating={translating}
+      />
 
       {status && (
         <div
@@ -157,8 +205,14 @@ export default function AdminNavbarPage() {
                 <div className="md:col-span-3">
                   <input
                     type="text"
-                    value={parent.label}
-                    onChange={(e) => updateField(parent.id, { label: e.target.value })}
+                    placeholder={editLang === "en" ? "English Label" : "Label Indonesia"}
+                    value={editLang === "en" ? parent.label_en ?? "" : parent.label}
+                    onChange={(e) =>
+                      updateField(
+                        parent.id,
+                        editLang === "en" ? { label_en: e.target.value } : { label: e.target.value }
+                      )
+                    }
                     className="w-full rounded-xl border border-[#D8DCD6] px-3 py-2 text-[14px] font-semibold"
                   />
                 </div>
@@ -175,20 +229,34 @@ export default function AdminNavbarPage() {
                     <input
                       type="checkbox"
                       checked={parent.is_active === 1}
-                      onChange={(e) => updateField(parent.id, { is_active: e.target.checked ? 1 : 0 })}
+                      onChange={(e) =>
+                        updateField(parent.id, { is_active: e.target.checked ? 1 : 0 })
+                      }
                       className="accent-[#1B4332]"
                     />
                     Aktif
                   </label>
                 </div>
                 <div className="md:col-span-3 flex items-center justify-end gap-1.5">
-                  <button type="button" onClick={() => move(topItems, idx, -1)} className="rounded-lg border border-[#DFDDD3] p-2 hover:bg-[#F8F5EE] cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => move(topItems, idx, -1)}
+                    className="rounded-lg border border-[#DFDDD3] p-2 hover:bg-[#F8F5EE] cursor-pointer"
+                  >
                     <ArrowUp className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => move(topItems, idx, 1)} className="rounded-lg border border-[#DFDDD3] p-2 hover:bg-[#F8F5EE] cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => move(topItems, idx, 1)}
+                    className="rounded-lg border border-[#DFDDD3] p-2 hover:bg-[#F8F5EE] cursor-pointer"
+                  >
                     <ArrowDown className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => setDeleteTarget(parent)} className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50 cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(parent)}
+                    className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50 cursor-pointer"
+                  >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -200,12 +268,22 @@ export default function AdminNavbarPage() {
                     Submenu Dropdown
                   </p>
                   {children.map((child, cIdx) => (
-                    <div key={child.id} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center bg-[#F8F5EE]/70 rounded-xl p-2.5">
+                    <div
+                      key={child.id}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center bg-[#F8F5EE]/70 rounded-xl p-2.5"
+                    >
                       <div className="md:col-span-4">
                         <input
                           type="text"
-                          value={child.label}
-                          onChange={(e) => updateField(child.id, { label: e.target.value })}
+                          value={editLang === "en" ? child.label_en ?? "" : child.label}
+                          onChange={(e) =>
+                            updateField(
+                              child.id,
+                              editLang === "en"
+                                ? { label_en: e.target.value }
+                                : { label: e.target.value }
+                            )
+                          }
                           className="w-full rounded-lg border border-[#D8DCD6] bg-white px-3 py-1.5 text-[13.5px]"
                         />
                       </div>
@@ -222,20 +300,34 @@ export default function AdminNavbarPage() {
                           <input
                             type="checkbox"
                             checked={child.is_active === 1}
-                            onChange={(e) => updateField(child.id, { is_active: e.target.checked ? 1 : 0 })}
+                            onChange={(e) =>
+                              updateField(child.id, { is_active: e.target.checked ? 1 : 0 })
+                            }
                             className="accent-[#1B4332]"
                           />
                           On
                         </label>
                       </div>
                       <div className="md:col-span-3 flex justify-end gap-1">
-                        <button type="button" onClick={() => move(children, cIdx, -1)} className="rounded p-1.5 bg-white border border-[#DFDDD3] cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() => move(children, cIdx, -1)}
+                          className="rounded p-1.5 bg-white border border-[#DFDDD3] cursor-pointer"
+                        >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" onClick={() => move(children, cIdx, 1)} className="rounded p-1.5 bg-white border border-[#DFDDD3] cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() => move(children, cIdx, 1)}
+                          className="rounded p-1.5 bg-white border border-[#DFDDD3] cursor-pointer"
+                        >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" onClick={() => setDeleteTarget(child)} className="rounded p-1.5 bg-white border border-red-200 text-red-600 cursor-pointer">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(child)}
+                          className="rounded p-1.5 bg-white border border-red-200 text-red-600 cursor-pointer"
+                        >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -249,15 +341,25 @@ export default function AdminNavbarPage() {
       </div>
 
       {/* Add New Menu */}
-      <form onSubmit={handleAdd} className="rounded-3xl border border-[#DFDDD3] bg-[#EEF3EF]/70 p-6 space-y-4">
+      <form
+        onSubmit={handleAdd}
+        className="rounded-3xl border border-[#DFDDD3] bg-[#EEF3EF]/70 p-6 space-y-4"
+      >
         <h2 className="font-serif text-lg font-medium text-[#102A1F]">Tambah Item Menu Baru</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
           <input
             type="text"
             required
-            placeholder="Label menu"
+            placeholder="Label (ID)"
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
+            className="rounded-xl border border-[#D8DCD6] bg-white px-3.5 py-2.5 text-[14px]"
+          />
+          <input
+            type="text"
+            placeholder="Label (EN, opsional)"
+            value={newLabelEn}
+            onChange={(e) => setNewLabelEn(e.target.value)}
             className="rounded-xl border border-[#D8DCD6] bg-white px-3.5 py-2.5 text-[14px]"
           />
           <input

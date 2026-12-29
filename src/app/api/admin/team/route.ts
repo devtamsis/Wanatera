@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { getTeamMembers } from "@/lib/content";
 import { dbRun, logActivity } from "@/lib/db";
+import { syncBilingualPair } from "@/lib/translate";
 import { teamMemberSchema } from "@/lib/validators";
 
 export async function GET() {
@@ -24,14 +25,23 @@ export async function POST(req: Request) {
     );
   }
 
+  const [roleSync, divSync, bioSync] = await Promise.all([
+    syncBilingualPair({ idValue: parsed.data.role, enValue: parsed.data.role_en || "" }),
+    syncBilingualPair({ idValue: parsed.data.division, enValue: parsed.data.division_en || "" }),
+    syncBilingualPair({ idValue: parsed.data.bio, enValue: parsed.data.bio_en || "" }),
+  ]);
+
   const result = await dbRun(
-    `INSERT INTO team_members (name, role, division, bio, photo_url, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO team_members (name, role, role_en, division, division_en, bio, bio_en, photo_url, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       parsed.data.name,
-      parsed.data.role,
-      parsed.data.division,
-      parsed.data.bio,
+      roleSync.id,
+      roleSync.en,
+      divSync.id,
+      divSync.en,
+      bioSync.id,
+      bioSync.en,
       parsed.data.photo_url || "",
       parsed.data.sort_order ?? 0,
     ]
@@ -44,5 +54,8 @@ export async function POST(req: Request) {
     `Menambah pengurus: ${parsed.data.name}`
   );
   revalidatePath("/tentang");
-  return NextResponse.json({ ok: true, id: result.lastInsertRowid }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, id: result.lastInsertRowid, translationOk: roleSync.ok && divSync.ok && bioSync.ok },
+    { status: 201 }
+  );
 }

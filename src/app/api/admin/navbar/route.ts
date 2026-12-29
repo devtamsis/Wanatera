@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { getNavItems } from "@/lib/content";
-import { dbRun, logActivity } from "@/lib/db";
+import { dbGet, dbRun, logActivity } from "@/lib/db";
+import { syncBilingualPair } from "@/lib/translate";
 import { navItemSchema } from "@/lib/validators";
 
 export async function GET() {
@@ -24,11 +25,17 @@ export async function POST(req: Request) {
     );
   }
 
+  const labelSync = await syncBilingualPair({
+    idValue: parsed.data.label,
+    enValue: parsed.data.label_en || "",
+  });
+
   const result = await dbRun(
-    `INSERT INTO nav_items (label, href, parent_id, sort_order, is_active, is_dropdown)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO nav_items (label, label_en, href, parent_id, sort_order, is_active, is_dropdown)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
-      parsed.data.label,
+      labelSync.id,
+      labelSync.en,
       parsed.data.href || "#",
       parsed.data.parent_id ?? null,
       parsed.data.sort_order ?? 0,
@@ -41,10 +48,13 @@ export async function POST(req: Request) {
     { id: auth.admin.id, name: auth.admin.name },
     "CREATE",
     "Navbar",
-    `Menambah menu: ${parsed.data.label}`
+    `Menambah menu: ${labelSync.id}`
   );
   revalidatePath("/", "layout");
-  return NextResponse.json({ ok: true, id: result.lastInsertRowid }, { status: 201 });
+  return NextResponse.json(
+    { ok: true, id: result.lastInsertRowid, translationOk: labelSync.ok },
+    { status: 201 }
+  );
 }
 
 export async function PUT(req: Request) {
@@ -57,15 +67,29 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "Daftar menu kosong." }, { status: 400 });
     }
 
+    let translationOk = true;
     for (const raw of body.items) {
       const parsed = navItemSchema.safeParse(raw);
       if (!parsed.success || !parsed.data.id) continue;
+      const old = await dbGet<{ label: string; label_en: string }>(
+        "SELECT label, label_en FROM nav_items WHERE id = ?",
+        [parsed.data.id]
+      );
+      const labelSync = await syncBilingualPair({
+        idValue: parsed.data.label,
+        enValue: parsed.data.label_en || "",
+        oldIdValue: old?.label,
+        oldEnValue: old?.label_en,
+      });
+      if (!labelSync.ok) translationOk = false;
+
       await dbRun(
         `UPDATE nav_items
-         SET label = ?, href = ?, parent_id = ?, sort_order = ?, is_active = ?, is_dropdown = ?
+         SET label = ?, label_en = ?, href = ?, parent_id = ?, sort_order = ?, is_active = ?, is_dropdown = ?
          WHERE id = ?`,
         [
-          parsed.data.label,
+          labelSync.id,
+          labelSync.en,
           parsed.data.href || "#",
           parsed.data.parent_id ?? null,
           parsed.data.sort_order ?? 0,
@@ -80,10 +104,10 @@ export async function PUT(req: Request) {
       { id: auth.admin.id, name: auth.admin.name },
       "UPDATE",
       "Navbar",
-      "Memperbarui struktur dan urutan navigasi"
+      "Memperbarui struktur dan urutan navigasi (ID & EN)"
     );
     revalidatePath("/", "layout");
-    return NextResponse.json({ ok: true, items: await getNavItems(false) });
+    return NextResponse.json({ ok: true, translationOk, items: await getNavItems(false) });
   } catch (err) {
     console.error("Navbar update error:", err);
     return NextResponse.json({ error: "Gagal menyimpan navigasi." }, { status: 500 });

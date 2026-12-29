@@ -17,6 +17,15 @@ const CATEGORIES = [
   "Tata Kelola Yayasan",
 ];
 
+const DEFAULT_POLICY_CAT_EN: Record<string, string> = {
+  "Kebijakan Organisasi": "Organizational Policy",
+  "Kebijakan Perlindungan Lingkungan": "Environmental Protection",
+  "Kebijakan Keberlanjutan": "Sustainability Policy",
+  "Kebijakan Pemberdayaan Petani": "Farmer Empowerment",
+  "Kebijakan Transparansi": "Transparency Policy",
+  "Tata Kelola Yayasan": "Foundation Governance",
+};
+
 export function PolicyList({ items }: { items: PolicyItem[] }) {
   const { lang } = useLanguage();
   const isEn = lang === "en";
@@ -24,6 +33,13 @@ export function PolicyList({ items }: { items: PolicyItem[] }) {
   const [search, setSearch] = useState("");
 
   const localizedItems = localizePolicies(items, lang);
+  const categoryLabelMap = new Map<string, string>();
+  for (const it of items) {
+    if (!categoryLabelMap.has(it.category)) {
+      categoryLabelMap.set(it.category, lang === "en" ? it.category_en || it.category : it.category);
+    }
+  }
+  const allCategories = Array.from(new Set([...CATEGORIES, ...items.map((it) => it.category)]));
   const filtered = localizedItems.filter((item, idx) => {
     const rawCat = items[idx]?.category || item.category;
     const matchCat = selectedCategory === "Semua" || rawCat === selectedCategory;
@@ -40,7 +56,7 @@ export function PolicyList({ items }: { items: PolicyItem[] }) {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map((cat) => (
+          {allCategories.map((cat) => (
             <button
               key={cat}
               type="button"
@@ -51,7 +67,10 @@ export function PolicyList({ items }: { items: PolicyItem[] }) {
                   : "bg-[var(--cream)] text-[var(--forest-deep)] border border-[var(--border-natural)] hover:bg-[var(--sage-pale)]"
               }`}
             >
-              {localizePolicyCategory(cat, lang)}
+              {cat === "Semua"
+                ? localizePolicyCategory(cat, lang)
+                : categoryLabelMap.get(cat) ||
+                  (lang === "en" ? DEFAULT_POLICY_CAT_EN[cat] || cat : cat)}
             </button>
           ))}
         </div>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Newsreader } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/content";
+import { getLocale } from "@/lib/i18n-server";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -19,7 +20,8 @@ const newsreader = Newsreader({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSiteSettings();
+  const lang = await getLocale();
+  const settings = await getSiteSettings(lang);
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:8080";
   return {
     metadataBase: new URL(baseUrl),
@@ -38,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.meta_description,
       siteName: settings.site_name,
       type: "website",
-      locale: "en_US",
+      locale: lang === "en" ? "en_US" : "id_ID",
       images: settings.og_image ? [{ url: settings.og_image }] : [],
     },
     twitter: {
@@ -49,13 +51,14 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const lang = await getLocale();
   return (
-    <html lang="en" className={`${jakarta.variable} ${newsreader.variable}`}>
+    <html lang={lang} className={`${jakarta.variable} ${newsreader.variable}`}>
       <body className="antialiased bg-[var(--canvas)] text-[var(--ink)]">
         {children}
       </body>

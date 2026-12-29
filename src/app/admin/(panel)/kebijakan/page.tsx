@@ -4,22 +4,25 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 import type { PolicyItem } from "@/lib/types";
 import { formatIndonesianDate } from "@/lib/media";
 
-const CATEGORIES = [
-  "Kebijakan Organisasi",
-  "Kebijakan Perlindungan Lingkungan",
-  "Kebijakan Keberlanjutan",
-  "Kebijakan Pemberdayaan Petani",
-  "Kebijakan Transparansi",
-  "Tata Kelola Yayasan",
+const CATEGORIES: [string, string][] = [
+  ["Kebijakan Organisasi", "Organizational Policy"],
+  ["Kebijakan Perlindungan Lingkungan", "Environmental Protection"],
+  ["Kebijakan Keberlanjutan", "Sustainability Policy"],
+  ["Kebijakan Pemberdayaan Petani", "Farmer Empowerment"],
+  ["Kebijakan Transparansi", "Transparency Policy"],
+  ["Tata Kelola Yayasan", "Foundation Governance"],
 ];
 
 export default function AdminKebijakanPage() {
   const [items, setItems] = useState<PolicyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Partial<PolicyItem> | null>(null);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
+  const [translating, setTranslating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PolicyItem | null>(null);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -35,11 +38,53 @@ export default function AdminKebijakanPage() {
     load();
   }, []);
 
+  const handleAutoTranslate = async () => {
+    if (!form) return;
+    setTranslating(true);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const texts = [
+      from === "id" ? form.title || "" : form.title_en || form.title || "",
+      from === "id" ? form.category || "" : form.category_en || form.category || "",
+      from === "id" ? form.description || "" : form.description_en || form.description || "",
+    ];
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setForm((prev) =>
+          prev
+            ? to === "en"
+              ? {
+                  ...prev,
+                  title_en: json.texts[0] ?? prev.title_en,
+                  category_en: json.texts[1] ?? prev.category_en,
+                  description_en: json.texts[2] ?? prev.description_en,
+                }
+              : {
+                  ...prev,
+                  title: json.texts[0] ?? prev.title,
+                  category: json.texts[1] ?? prev.category,
+                  description: json.texts[2] ?? prev.description,
+                }
+            : prev
+        );
+      }
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form) return;
     setSaving(true);
     setStatus(null);
+    const matchedCat = CATEGORIES.find(([id]) => id === form.category);
     const res = await fetch(
       form.id ? `/api/admin/policies/${form.id}` : "/api/admin/policies",
       {
@@ -47,8 +92,11 @@ export default function AdminKebijakanPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: form.title || "",
-          category: form.category || CATEGORIES[0],
+          title_en: form.title_en || "",
+          category: form.category || CATEGORIES[0][0],
+          category_en: form.category_en || matchedCat?.[1] || "",
           description: form.description || "",
+          description_en: form.description_en || "",
           published_date: form.published_date || new Date().toISOString().slice(0, 10),
           document_url: form.document_url || "",
           document_name: form.document_name || "",
@@ -62,7 +110,7 @@ export default function AdminKebijakanPage() {
       setStatus({ type: "err", text: json.error || "Gagal menyimpan kebijakan." });
     } else {
       setForm(null);
-      setStatus({ type: "ok", text: "Dokumen kebijakan berhasil disimpan!" });
+      setStatus({ type: "ok", text: "Dokumen kebijakan (ID & EN) berhasil disimpan!" });
       load();
     }
     setSaving(false);
@@ -94,23 +142,27 @@ export default function AdminKebijakanPage() {
             Manajemen Kebijakan & PDF
           </h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Kelola dokumen tata kelola, unggah file PDF resmi, atur tanggal dan status publikasi.
+            Kelola dokumen tata kelola (ID & EN), unggah file PDF resmi, atur tanggal dan status.
           </p>
         </div>
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setEditLang("en");
             setForm({
               title: "",
-              category: CATEGORIES[0],
+              title_en: "",
+              category: CATEGORIES[0][0],
+              category_en: CATEGORIES[0][1],
               description: "",
+              description_en: "",
               published_date: new Date().toISOString().slice(0, 10),
               document_url: "",
               document_name: "",
               status: "published",
               sort_order: items.length + 1,
-            })
-          }
+            });
+          }}
           className="inline-flex items-center gap-2 rounded-xl bg-[#1B4332] px-5 py-3 text-[13.5px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
         >
           <Plus className="h-4 w-4" /> Tambah Kebijakan
@@ -161,7 +213,12 @@ export default function AdminKebijakanPage() {
                 <p className="text-[12.5px] text-[#6E7F76]">
                   Terbit: {formatIndonesianDate(pol.published_date)} •{" "}
                   {pol.document_url ? (
-                    <a href={pol.document_url} target="_blank" rel="noopener noreferrer" className="text-[#1B4332] underline">
+                    <a
+                      href={pol.document_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#1B4332] underline"
+                    >
                       PDF tersedia
                     </a>
                   ) : (
@@ -173,7 +230,10 @@ export default function AdminKebijakanPage() {
             <div className="flex gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setForm(pol)}
+                onClick={() => {
+                  setEditLang("en");
+                  setForm(pol);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#DFDDD3] px-3 py-1.5 text-[12.5px] font-semibold text-[#1B4332] cursor-pointer"
               >
                 <Pencil className="h-3.5 w-3.5" /> Edit
@@ -204,21 +264,46 @@ export default function AdminKebijakanPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            <AdminLangBar
+              compact
+              lang={editLang}
+              onChange={setEditLang}
+              onAutoTranslate={handleAutoTranslate}
+              translating={translating}
+            />
+
             <input
-              required
-              placeholder="Judul dokumen kebijakan"
-              value={form.title || ""}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder={
+                editLang === "en" ? "Policy document title (English)" : "Judul dokumen kebijakan (ID)"
+              }
+              value={editLang === "en" ? form.title_en || "" : form.title || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, title_en: e.target.value }
+                    : { ...form, title: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
-                value={form.category || CATEGORIES[0]}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                value={form.category || CATEGORIES[0][0]}
+                onChange={(e) => {
+                  const found = CATEGORIES.find(([id]) => id === e.target.value);
+                  setForm({
+                    ...form,
+                    category: e.target.value,
+                    category_en: found?.[1] || form.category_en || "",
+                  });
+                }}
                 className="rounded-xl border border-[#D8DCD6] px-3 py-2.5 text-[13.5px]"
               >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                {CATEGORIES.map(([id, en]) => (
+                  <option key={id} value={id}>
+                    {editLang === "en" ? en : id}
+                  </option>
                 ))}
               </select>
               <input
@@ -230,11 +315,20 @@ export default function AdminKebijakanPage() {
               />
             </div>
             <textarea
-              required
               rows={3}
-              placeholder="Deskripsi ringkas kebijakan"
-              value={form.description || ""}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder={
+                editLang === "en"
+                  ? "Brief policy description (English)"
+                  : "Deskripsi ringkas kebijakan (ID)"
+              }
+              value={editLang === "en" ? form.description_en || "" : form.description || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, description_en: e.target.value }
+                    : { ...form, description: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
             />
             <div>
@@ -256,17 +350,27 @@ export default function AdminKebijakanPage() {
             <div className="flex items-center justify-between pt-2 border-t border-[#EFECE4]">
               <select
                 value={form.status || "published"}
-                onChange={(e) => setForm({ ...form, status: e.target.value as "published" | "draft" })}
+                onChange={(e) =>
+                  setForm({ ...form, status: e.target.value as "published" | "draft" })
+                }
                 className="rounded-xl border border-[#D8DCD6] px-3 py-2 text-[13px] font-semibold"
               >
                 <option value="published">Publikasikan</option>
                 <option value="draft">Simpan Draft</option>
               </select>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setForm(null)} className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setForm(null)}
+                  className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer"
+                >
                   Batal
                 </button>
-                <button type="submit" disabled={saving} className="rounded-xl bg-[#1B4332] px-5 py-2 text-[13.5px] font-bold text-white cursor-pointer">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl bg-[#1B4332] px-5 py-2 text-[13.5px] font-bold text-white cursor-pointer"
+                >
                   {saving ? "Menyimpan..." : "Simpan"}
                 </button>
               </div>

@@ -4,13 +4,19 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 import type { AboutPageContent, TeamMember } from "@/lib/types";
 
 export default function AdminTentangPage() {
-  const [about, setAbout] = useState<AboutPageContent | null>(null);
+  const [aboutId, setAboutId] = useState<AboutPageContent | null>(null);
+  const [aboutEn, setAboutEn] = useState<AboutPageContent | null>(null);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
+  const [memberLang, setMemberLang] = useState<"id" | "en">("en");
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [memberTranslating, setMemberTranslating] = useState(false);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   const [editingMember, setEditingMember] = useState<Partial<TeamMember> | null>(null);
@@ -18,12 +24,13 @@ export default function AdminTentangPage() {
 
   const loadAll = async () => {
     const [aRes, tRes] = await Promise.all([
-      fetch("/api/admin/settings?section=about"),
+      fetch("/api/admin/settings?section=about&bilingual=1"),
       fetch("/api/admin/team"),
     ]);
     const aJson = await aRes.json();
     const tJson = await tRes.json();
-    setAbout(aJson);
+    setAboutId(aJson.id);
+    setAboutEn(aJson.en);
     setTeam(tJson.items || []);
     setLoading(false);
   };
@@ -32,23 +39,142 @@ export default function AdminTentangPage() {
     loadAll();
   }, []);
 
+  const about = editLang === "en" ? aboutEn : aboutId;
+  const setAbout = (next: AboutPageContent) => {
+    if (editLang === "en") setAboutEn(next);
+    else setAboutId(next);
+  };
+
+  const handleAutoTranslateAbout = async () => {
+    if (!aboutId || !aboutEn) return;
+    setTranslating(true);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const src = from === "id" ? aboutId : aboutEn;
+    const texts = [
+      src.profile_title,
+      src.profile_intro,
+      src.profile_body.join("\n\n"),
+      src.history_title,
+      src.history_intro,
+      src.vision,
+      src.missions.join("\n"),
+      src.objectives.join("\n"),
+      src.structure_title,
+      src.structure_intro,
+      ...src.history_milestones.flatMap((m) => [m.title, m.description]),
+      ...src.structure_nodes.flatMap((n) => [n.title, n.names, n.description]),
+    ];
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        let idx = 10;
+        const history_milestones = src.history_milestones.map((m) => ({
+          year: m.year,
+          title: json.texts[idx++] ?? m.title,
+          description: json.texts[idx++] ?? m.description,
+        }));
+        const structure_nodes = src.structure_nodes.map((n) => ({
+          level: n.level,
+          title: json.texts[idx++] ?? n.title,
+          names: json.texts[idx++] ?? n.names,
+          description: json.texts[idx++] ?? n.description,
+        }));
+        const next: AboutPageContent = {
+          ...src,
+          profile_image: aboutId.profile_image,
+          profile_title: json.texts[0] ?? src.profile_title,
+          profile_intro: json.texts[1] ?? src.profile_intro,
+          profile_body: String(json.texts[2] ?? "").split(/\n\n+/).map((s) => s.trim()).filter(Boolean),
+          history_title: json.texts[3] ?? src.history_title,
+          history_intro: json.texts[4] ?? src.history_intro,
+          vision: json.texts[5] ?? src.vision,
+          missions: String(json.texts[6] ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
+          objectives: String(json.texts[7] ?? "").split("\n").map((s) => s.trim()).filter(Boolean),
+          structure_title: json.texts[8] ?? src.structure_title,
+          structure_intro: json.texts[9] ?? src.structure_intro,
+          history_milestones,
+          structure_nodes,
+        };
+        if (to === "en") setAboutEn(next);
+        else setAboutId(next);
+        setStatus({
+          type: "ok",
+          text: `Konten Tentang diterjemahkan (${from.toUpperCase()} → ${to.toUpperCase()}). Klik Simpan Konten Tentang.`,
+        });
+      }
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSaveAbout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!about) return;
+    if (!aboutId || !aboutEn) return;
     setSaving(true);
     setStatus(null);
     const res = await fetch("/api/admin/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ section: "about", data: about }),
+      body: JSON.stringify({ section: "about", data: aboutId, dataEn: aboutEn }),
     });
     const json = await res.json();
-    setStatus(
-      res.ok
-        ? { type: "ok", text: "Konten halaman Tentang berhasil diperbarui!" }
-        : { type: "err", text: json.error || "Gagal menyimpan." }
-    );
+    if (res.ok) {
+      if (json.id) setAboutId(json.id);
+      if (json.en) setAboutEn(json.en);
+      setStatus({ type: "ok", text: "Konten halaman Tentang (ID & EN) berhasil diperbarui!" });
+    } else {
+      setStatus({ type: "err", text: json.error || "Gagal menyimpan." });
+    }
     setSaving(false);
+  };
+
+  const handleAutoTranslateMember = async () => {
+    if (!editingMember) return;
+    setMemberTranslating(true);
+    const from = memberLang === "en" ? "id" : "en";
+    const to = memberLang;
+    const texts = [
+      from === "id" ? editingMember.role || "" : editingMember.role_en || editingMember.role || "",
+      from === "id"
+        ? editingMember.division || ""
+        : editingMember.division_en || editingMember.division || "",
+      from === "id" ? editingMember.bio || "" : editingMember.bio_en || editingMember.bio || "",
+    ];
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setEditingMember((prev) =>
+          prev
+            ? to === "en"
+              ? {
+                  ...prev,
+                  role_en: json.texts[0] ?? prev.role_en,
+                  division_en: json.texts[1] ?? prev.division_en,
+                  bio_en: json.texts[2] ?? prev.bio_en,
+                }
+              : {
+                  ...prev,
+                  role: json.texts[0] ?? prev.role,
+                  division: json.texts[1] ?? prev.division,
+                  bio: json.texts[2] ?? prev.bio,
+                }
+            : prev
+        );
+      }
+    } finally {
+      setMemberTranslating(false);
+    }
   };
 
   const handleSaveMember = async (e: React.FormEvent) => {
@@ -63,8 +189,11 @@ export default function AdminTentangPage() {
         body: JSON.stringify({
           name: editingMember.name || "",
           role: editingMember.role || "",
+          role_en: editingMember.role_en || "",
           division: editingMember.division || "Pengurus Inti",
+          division_en: editingMember.division_en || "",
           bio: editingMember.bio || "",
+          bio_en: editingMember.bio_en || "",
           photo_url: editingMember.photo_url || "",
           sort_order: Number(editingMember.sort_order ?? team.length + 1),
         }),
@@ -72,7 +201,10 @@ export default function AdminTentangPage() {
     );
     if (res.ok) {
       setEditingMember(null);
-      setStatus({ type: "ok", text: isEdit ? "Data pengurus diperbarui." : "Pengurus baru ditambahkan." });
+      setStatus({
+        type: "ok",
+        text: isEdit ? "Data pengurus (ID & EN) diperbarui." : "Pengurus baru ditambahkan.",
+      });
       loadAll();
     } else {
       const json = await res.json();
@@ -90,7 +222,7 @@ export default function AdminTentangPage() {
     }
   };
 
-  if (loading || !about) {
+  if (loading || !about || !aboutId || !aboutEn) {
     return (
       <div className="flex items-center justify-center py-20 text-[#4E5E56]">
         <Loader2 className="h-6 w-6 animate-spin mr-2" /> Memuat data Tentang & Tim...
@@ -100,15 +232,13 @@ export default function AdminTentangPage() {
 
   return (
     <div className="space-y-9 max-w-5xl">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl font-medium text-[#102A1F]">
-            Manajemen Tentang & Tim
-          </h1>
-          <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Kelola profil yayasan, sejarah, visi & misi, tujuan, struktur organisasi, dan pengurus.
-          </p>
-        </div>
+      <div>
+        <h1 className="font-serif text-3xl font-medium text-[#102A1F]">
+          Manajemen Tentang & Tim
+        </h1>
+        <p className="mt-1 text-[14.5px] text-[#4E5E56]">
+          Kelola profil yayasan, sejarah, visi & misi, tujuan, struktur organisasi, dan pengurus (ID & EN).
+        </p>
       </div>
 
       {status && (
@@ -124,9 +254,14 @@ export default function AdminTentangPage() {
         </div>
       )}
 
-      <form onSubmit={handleSaveAbout} className="rounded-3xl border border-[#DFDDD3] bg-white p-6 sm:p-8 space-y-5">
-        <div className="flex items-center justify-between border-b border-[#EFECE4] pb-3">
-          <h2 className="font-serif text-xl text-[#102A1F]">Profil, Visi, Misi, Tujuan & Sejarah</h2>
+      <form
+        onSubmit={handleSaveAbout}
+        className="rounded-3xl border border-[#DFDDD3] bg-white p-6 sm:p-8 space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFECE4] pb-3">
+          <h2 className="font-serif text-xl text-[#102A1F]">
+            Profil, Visi, Misi, Tujuan & Sejarah
+          </h2>
           <button
             type="submit"
             disabled={saving}
@@ -136,6 +271,13 @@ export default function AdminTentangPage() {
             <span>Simpan Konten Tentang</span>
           </button>
         </div>
+
+        <AdminLangBar
+          lang={editLang}
+          onChange={setEditLang}
+          onAutoTranslate={handleAutoTranslateAbout}
+          translating={translating}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -148,10 +290,13 @@ export default function AdminTentangPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12.5px] font-semibold">Foto Utama Profil</label>
+            <label className="mb-1 block text-[12.5px] font-semibold">Foto Utama Profil (Umum)</label>
             <MediaUploader
-              value={about.profile_image}
-              onChange={(url) => setAbout({ ...about, profile_image: url })}
+              value={aboutId.profile_image}
+              onChange={(url) => {
+                setAboutId({ ...aboutId, profile_image: url });
+                setAboutEn({ ...aboutEn, profile_image: url });
+              }}
             />
           </div>
         </div>
@@ -231,34 +376,36 @@ export default function AdminTentangPage() {
         {/* History Milestones */}
         <div className="pt-3 space-y-3 border-t border-[#EFECE4]">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-bold text-[#102A1F]">Linimasa Sejarah</h3>
+            <h3 className="text-[14px] font-bold text-[#102A1F]">Linimasa / Pilar</h3>
             <button
               type="button"
-              onClick={() =>
-                setAbout({
-                  ...about,
-                  history_milestones: [
-                    ...about.history_milestones,
-                    { year: "2027", title: "", description: "" },
-                  ],
-                })
-              }
+              onClick={() => {
+                const blank = { year: "05", title: "", description: "" };
+                setAboutId({ ...aboutId, history_milestones: [...aboutId.history_milestones, blank] });
+                setAboutEn({ ...aboutEn, history_milestones: [...aboutEn.history_milestones, blank] });
+              }}
               className="inline-flex items-center gap-1 rounded-lg bg-[#EEF3EF] px-3 py-1.5 text-[12px] font-semibold text-[#1B4332] cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" /> Tambah Tahun
+              <Plus className="h-3.5 w-3.5" /> Tambah Item
             </button>
           </div>
           {about.history_milestones.map((ms, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#F8F5EE] p-3.5 rounded-2xl items-start">
+            <div
+              key={idx}
+              className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-[#F8F5EE] p-3.5 rounded-2xl items-start"
+            >
               <input
                 type="text"
                 value={ms.year}
                 onChange={(e) => {
-                  const next = [...about.history_milestones];
-                  next[idx] = { ...next[idx], year: e.target.value };
-                  setAbout({ ...about, history_milestones: next });
+                  const nextId = [...aboutId.history_milestones];
+                  const nextEn = [...aboutEn.history_milestones];
+                  if (nextId[idx]) nextId[idx] = { ...nextId[idx], year: e.target.value };
+                  if (nextEn[idx]) nextEn[idx] = { ...nextEn[idx], year: e.target.value };
+                  setAboutId({ ...aboutId, history_milestones: nextId });
+                  setAboutEn({ ...aboutEn, history_milestones: nextEn });
                 }}
-                placeholder="Tahun"
+                placeholder="No/Tahun"
                 className="sm:col-span-2 rounded-lg border border-[#D8DCD6] bg-white px-3 py-2 text-[13.5px] font-bold"
               />
               <input
@@ -269,7 +416,7 @@ export default function AdminTentangPage() {
                   next[idx] = { ...next[idx], title: e.target.value };
                   setAbout({ ...about, history_milestones: next });
                 }}
-                placeholder="Judul tonggak sejarah"
+                placeholder="Judul"
                 className="sm:col-span-4 rounded-lg border border-[#D8DCD6] bg-white px-3 py-2 text-[13.5px]"
               />
               <input
@@ -285,12 +432,16 @@ export default function AdminTentangPage() {
               />
               <button
                 type="button"
-                onClick={() =>
-                  setAbout({
-                    ...about,
-                    history_milestones: about.history_milestones.filter((_, i) => i !== idx),
-                  })
-                }
+                onClick={() => {
+                  setAboutId({
+                    ...aboutId,
+                    history_milestones: aboutId.history_milestones.filter((_, i) => i !== idx),
+                  });
+                  setAboutEn({
+                    ...aboutEn,
+                    history_milestones: aboutEn.history_milestones.filter((_, i) => i !== idx),
+                  });
+                }}
                 className="sm:col-span-1 p-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
@@ -305,15 +456,16 @@ export default function AdminTentangPage() {
             <h3 className="text-[14px] font-bold text-[#102A1F]">Struktur Organisasi</h3>
             <button
               type="button"
-              onClick={() =>
-                setAbout({
-                  ...about,
-                  structure_nodes: [
-                    ...about.structure_nodes,
-                    { level: `0${about.structure_nodes.length + 1}`, title: "", names: "", description: "" },
-                  ],
-                })
-              }
+              onClick={() => {
+                const blank = {
+                  level: `0${aboutId.structure_nodes.length + 1}`,
+                  title: "",
+                  names: "",
+                  description: "",
+                };
+                setAboutId({ ...aboutId, structure_nodes: [...aboutId.structure_nodes, blank] });
+                setAboutEn({ ...aboutEn, structure_nodes: [...aboutEn.structure_nodes, blank] });
+              }}
               className="inline-flex items-center gap-1 rounded-lg bg-[#EEF3EF] px-3 py-1.5 text-[12px] font-semibold text-[#1B4332] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" /> Tambah Unit
@@ -326,9 +478,12 @@ export default function AdminTentangPage() {
                   type="text"
                   value={node.level}
                   onChange={(e) => {
-                    const next = [...about.structure_nodes];
-                    next[idx] = { ...next[idx], level: e.target.value };
-                    setAbout({ ...about, structure_nodes: next });
+                    const nextId = [...aboutId.structure_nodes];
+                    const nextEn = [...aboutEn.structure_nodes];
+                    if (nextId[idx]) nextId[idx] = { ...nextId[idx], level: e.target.value };
+                    if (nextEn[idx]) nextEn[idx] = { ...nextEn[idx], level: e.target.value };
+                    setAboutId({ ...aboutId, structure_nodes: nextId });
+                    setAboutEn({ ...aboutEn, structure_nodes: nextEn });
                   }}
                   className="w-16 rounded-lg border border-[#D8DCD6] bg-white px-2.5 py-1.5 text-[13px] font-bold"
                 />
@@ -345,12 +500,16 @@ export default function AdminTentangPage() {
                 />
                 <button
                   type="button"
-                  onClick={() =>
-                    setAbout({
-                      ...about,
-                      structure_nodes: about.structure_nodes.filter((_, i) => i !== idx),
-                    })
-                  }
+                  onClick={() => {
+                    setAboutId({
+                      ...aboutId,
+                      structure_nodes: aboutId.structure_nodes.filter((_, i) => i !== idx),
+                    });
+                    setAboutEn({
+                      ...aboutEn,
+                      structure_nodes: aboutEn.structure_nodes.filter((_, i) => i !== idx),
+                    });
+                  }}
                   className="p-1.5 text-red-600 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -388,13 +547,26 @@ export default function AdminTentangPage() {
         <div className="flex items-center justify-between border-b border-[#EFECE4] pb-3">
           <div>
             <h2 className="font-serif text-xl text-[#102A1F]">Tim & Pengurus Yayasan</h2>
-            <p className="text-[13px] text-[#6E7F76]">Unggah foto pengurus dan perbarui profil singkat.</p>
+            <p className="text-[13px] text-[#6E7F76]">
+              Unggah foto pengurus dan perbarui profil (ID & EN).
+            </p>
           </div>
           <button
             type="button"
-            onClick={() =>
-              setEditingMember({ name: "", role: "", division: "Pengurus Inti", bio: "", photo_url: "", sort_order: team.length + 1 })
-            }
+            onClick={() => {
+              setMemberLang("en");
+              setEditingMember({
+                name: "",
+                role: "",
+                role_en: "",
+                division: "Pengurus Inti",
+                division_en: "Board of Executives",
+                bio: "",
+                bio_en: "",
+                photo_url: "",
+                sort_order: team.length + 1,
+              });
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 py-2.5 text-[13px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
           >
             <Plus className="h-4 w-4" /> Tambah Pengurus
@@ -403,10 +575,17 @@ export default function AdminTentangPage() {
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {team.map((m) => (
-            <div key={m.id} className="flex items-start justify-between gap-3 rounded-2xl border border-[#EFECE4] bg-[#F8F5EE]/60 p-4">
+            <div
+              key={m.id}
+              className="flex items-start justify-between gap-3 rounded-2xl border border-[#EFECE4] bg-[#F8F5EE]/60 p-4"
+            >
               <div className="flex items-center gap-3 min-w-0">
                 {m.photo_url ? (
-                  <img src={m.photo_url} alt={m.name} className="h-12 w-12 rounded-xl object-cover shrink-0" />
+                  <img
+                    src={m.photo_url}
+                    alt={m.name}
+                    className="h-12 w-12 rounded-xl object-cover shrink-0"
+                  />
                 ) : (
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#1B4332] text-[#F8F5EE] font-serif font-semibold">
                     {m.name.slice(0, 2).toUpperCase()}
@@ -421,7 +600,10 @@ export default function AdminTentangPage() {
               <div className="flex gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setEditingMember(m)}
+                  onClick={() => {
+                    setMemberLang("en");
+                    setEditingMember(m);
+                  }}
                   className="rounded-lg border border-[#DFDDD3] bg-white p-2 text-[#1B4332] cursor-pointer"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -461,26 +643,57 @@ export default function AdminTentangPage() {
               onChange={(e) => setEditingMember({ ...editingMember, name: e.target.value })}
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
             />
+            <AdminLangBar
+              compact
+              lang={memberLang}
+              onChange={setMemberLang}
+              onAutoTranslate={handleAutoTranslateMember}
+              translating={memberTranslating}
+            />
             <div className="grid grid-cols-2 gap-3">
               <input
-                required
-                placeholder="Jabatan"
-                value={editingMember.role || ""}
-                onChange={(e) => setEditingMember({ ...editingMember, role: e.target.value })}
+                required={memberLang === "id"}
+                placeholder={memberLang === "en" ? "Role (English)" : "Jabatan (Indonesia)"}
+                value={
+                  memberLang === "en" ? editingMember.role_en || "" : editingMember.role || ""
+                }
+                onChange={(e) =>
+                  setEditingMember(
+                    memberLang === "en"
+                      ? { ...editingMember, role_en: e.target.value }
+                      : { ...editingMember, role: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
               />
               <input
-                placeholder="Divisi"
-                value={editingMember.division || ""}
-                onChange={(e) => setEditingMember({ ...editingMember, division: e.target.value })}
+                placeholder={memberLang === "en" ? "Division (English)" : "Divisi (Indonesia)"}
+                value={
+                  memberLang === "en"
+                    ? editingMember.division_en || ""
+                    : editingMember.division || ""
+                }
+                onChange={(e) =>
+                  setEditingMember(
+                    memberLang === "en"
+                      ? { ...editingMember, division_en: e.target.value }
+                      : { ...editingMember, division: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
               />
             </div>
             <textarea
               rows={3}
-              placeholder="Biografi singkat"
-              value={editingMember.bio || ""}
-              onChange={(e) => setEditingMember({ ...editingMember, bio: e.target.value })}
+              placeholder={memberLang === "en" ? "Short biography (English)" : "Biografi singkat (Indonesia)"}
+              value={memberLang === "en" ? editingMember.bio_en || "" : editingMember.bio || ""}
+              onChange={(e) =>
+                setEditingMember(
+                  memberLang === "en"
+                    ? { ...editingMember, bio_en: e.target.value }
+                    : { ...editingMember, bio: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
             />
             <div>
@@ -491,10 +704,17 @@ export default function AdminTentangPage() {
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingMember(null)} className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer">
+              <button
+                type="button"
+                onClick={() => setEditingMember(null)}
+                className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer"
+              >
                 Batal
               </button>
-              <button type="submit" className="rounded-xl bg-[#1B4332] px-5 py-2 text-[13.5px] font-bold text-white cursor-pointer">
+              <button
+                type="submit"
+                className="rounded-xl bg-[#1B4332] px-5 py-2 text-[13.5px] font-bold text-white cursor-pointer"
+              >
                 Simpan
               </button>
             </div>

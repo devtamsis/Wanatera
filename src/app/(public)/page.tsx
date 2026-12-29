@@ -33,9 +33,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [lang, rawHome, rawStats, rawPrograms, docs, rawArticles] = await Promise.all([
-    getLocale(),
-    getHomeContent(),
+  const lang = await getLocale();
+  const [rawHome, rawStats, rawPrograms, docs, rawArticles] = await Promise.all([
+    getHomeContent(lang),
     getStatistics(),
     getPrograms(true),
     getDocumentation(),

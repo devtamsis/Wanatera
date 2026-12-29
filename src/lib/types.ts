@@ -3,6 +3,7 @@ export type AdminRole = "super_admin" | "editor" | "viewer";
 export interface NavItem {
   id: number;
   label: string;
+  label_en?: string;
   href: string;
   parent_id: number | null;
   sort_order: number;
@@ -18,10 +19,12 @@ export interface StatisticItem {
   id: number;
   key: string;
   label: string;
+  label_en?: string;
   value: number;
   start_value: number;
   suffix: string;
   description: string;
+  description_en?: string;
   sort_order: number;
 }
 
@@ -30,11 +33,17 @@ export interface ProgramItem {
   slug: string;
   number_label: string;
   title: string;
+  title_en?: string;
   category: string;
+  category_en?: string;
   summary: string;
+  summary_en?: string;
   content: string;
+  content_en?: string;
   location: string;
+  location_en?: string;
   impact_points: string; // JSON string array
+  impact_points_en?: string; // JSON string array
   image_url: string;
   is_featured: number;
   is_active: number;
@@ -46,8 +55,11 @@ export interface ProgramItem {
 export interface PolicyItem {
   id: number;
   title: string;
+  title_en?: string;
   category: string;
+  category_en?: string;
   description: string;
+  description_en?: string;
   published_date: string;
   document_url: string;
   document_name: string;
@@ -63,14 +75,18 @@ export type MediaSourceType = "upload" | "url" | "gdrive" | "youtube";
 export interface DocumentationItem {
   id: number;
   title: string;
+  title_en?: string;
   category: string;
+  category_en?: string;
   description: string;
+  description_en?: string;
   media_type: MediaType;
   source_type: MediaSourceType;
   media_url: string;
   thumbnail_url: string;
   event_date: string;
   location: string;
+  location_en?: string;
   sort_order: number;
   created_at: string;
   updated_at: string;
@@ -80,11 +96,16 @@ export interface ArticleItem {
   id: number;
   slug: string;
   title: string;
+  title_en?: string;
   category: string;
+  category_en?: string;
   excerpt: string;
+  excerpt_en?: string;
   content: string;
+  content_en?: string;
   thumbnail_url: string;
   author: string;
+  author_en?: string;
   published_date: string;
   status: "published" | "draft";
   views: number;
@@ -96,8 +117,11 @@ export interface TeamMember {
   id: number;
   name: string;
   role: string;
+  role_en?: string;
   division: string;
+  division_en?: string;
   bio: string;
+  bio_en?: string;
   photo_url: string;
   sort_order: number;
 }
@@ -106,9 +130,11 @@ export interface SocialLink {
   id: number;
   platform: string;
   label: string;
+  label_en?: string;
   handle: string;
   url: string;
   description: string;
+  description_en?: string;
   is_active: number;
   sort_order: number;
 }

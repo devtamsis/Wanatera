@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { ConfirmModal } from "@/components/admin/ConfirmModal";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 import type { ArticleItem } from "@/lib/types";
 import { formatIndonesianDate } from "@/lib/media";
 
@@ -11,6 +12,8 @@ export default function AdminArtikelPage() {
   const [items, setItems] = useState<ArticleItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Partial<ArticleItem> | null>(null);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
+  const [translating, setTranslating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ArticleItem | null>(null);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -26,6 +29,53 @@ export default function AdminArtikelPage() {
     load();
   }, []);
 
+  const handleAutoTranslate = async () => {
+    if (!form) return;
+    setTranslating(true);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const texts = [
+      from === "id" ? form.title || "" : form.title_en || form.title || "",
+      from === "id" ? form.category || "" : form.category_en || form.category || "",
+      from === "id" ? form.author || "" : form.author_en || form.author || "",
+      from === "id" ? form.excerpt || "" : form.excerpt_en || form.excerpt || "",
+      from === "id" ? form.content || "" : form.content_en || form.content || "",
+    ];
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setForm((prev) =>
+          prev
+            ? to === "en"
+              ? {
+                  ...prev,
+                  title_en: json.texts[0] ?? prev.title_en,
+                  category_en: json.texts[1] ?? prev.category_en,
+                  author_en: json.texts[2] ?? prev.author_en,
+                  excerpt_en: json.texts[3] ?? prev.excerpt_en,
+                  content_en: json.texts[4] ?? prev.content_en,
+                }
+              : {
+                  ...prev,
+                  title: json.texts[0] ?? prev.title,
+                  category: json.texts[1] ?? prev.category,
+                  author: json.texts[2] ?? prev.author,
+                  excerpt: json.texts[3] ?? prev.excerpt,
+                  content: json.texts[4] ?? prev.content,
+                }
+            : prev
+        );
+      }
+    } finally {
+      setTranslating(false);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form) return;
@@ -38,11 +88,16 @@ export default function AdminArtikelPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: form.title || "",
+          title_en: form.title_en || "",
           category: form.category || "Riset & Wawasan",
+          category_en: form.category_en || "",
           excerpt: form.excerpt || "",
+          excerpt_en: form.excerpt_en || "",
           content: form.content || "",
+          content_en: form.content_en || "",
           thumbnail_url: form.thumbnail_url || "",
           author: form.author || "Tim Redaksi Wanatera",
+          author_en: form.author_en || "",
           published_date: form.published_date || new Date().toISOString().slice(0, 10),
           status: form.status || "draft",
         }),
@@ -57,8 +112,8 @@ export default function AdminArtikelPage() {
         type: "ok",
         text:
           form.status === "published"
-            ? "Artikel berhasil dipublikasikan!"
-            : "Artikel disimpan sebagai draft.",
+            ? "Artikel (ID & EN) berhasil dipublikasikan!"
+            : "Artikel (ID & EN) disimpan sebagai draft.",
       });
       load();
     }
@@ -91,23 +146,29 @@ export default function AdminArtikelPage() {
             Manajemen Artikel & Publikasi
           </h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Tulis artikel baru, unggah thumbnail, simpan sebagai draft, atau langsung publikasikan.
+            Tulis artikel (ID & EN), unggah thumbnail, simpan draft, atau langsung publikasikan.
           </p>
         </div>
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setEditLang("en");
             setForm({
               title: "",
+              title_en: "",
               category: "Riset & Wawasan",
+              category_en: "Research & Insights",
               excerpt: "",
+              excerpt_en: "",
               content: "",
+              content_en: "",
               thumbnail_url: "",
               author: "Tim Redaksi Wanatera",
+              author_en: "Wanatera Editorial Team",
               published_date: new Date().toISOString().slice(0, 10),
               status: "draft",
-            })
-          }
+            });
+          }}
           className="inline-flex items-center gap-2 rounded-xl bg-[#1B4332] px-5 py-3 text-[13.5px] font-bold text-[#F8F5EE] hover:bg-[#2D6A4F] cursor-pointer"
         >
           <Plus className="h-4 w-4" /> Tulis Artikel
@@ -145,7 +206,11 @@ export default function AdminArtikelPage() {
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-3 min-w-[240px]">
                     {a.thumbnail_url && (
-                      <img src={a.thumbnail_url} alt="" className="h-12 w-16 rounded-lg object-cover shrink-0" />
+                      <img
+                        src={a.thumbnail_url}
+                        alt=""
+                        className="h-12 w-16 rounded-lg object-cover shrink-0"
+                      />
                     )}
                     <div>
                       <p className="font-semibold text-[#102A1F] line-clamp-1">{a.title}</p>
@@ -153,7 +218,9 @@ export default function AdminArtikelPage() {
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-4 text-[#7A5236] font-medium whitespace-nowrap">{a.category}</td>
+                <td className="px-4 py-4 text-[#7A5236] font-medium whitespace-nowrap">
+                  {a.category}
+                </td>
                 <td className="px-4 py-4 text-[#4E5E56] whitespace-nowrap">
                   {formatIndonesianDate(a.published_date)}
                 </td>
@@ -173,7 +240,10 @@ export default function AdminArtikelPage() {
                   <div className="inline-flex gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setForm(a)}
+                      onClick={() => {
+                        setEditLang("en");
+                        setForm(a);
+                      }}
                       className="rounded-lg border border-[#DFDDD3] p-2 text-[#1B4332] hover:bg-[#EEF3EF] cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -207,26 +277,50 @@ export default function AdminArtikelPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            <AdminLangBar
+              compact
+              lang={editLang}
+              onChange={setEditLang}
+              onAutoTranslate={handleAutoTranslate}
+              translating={translating}
+            />
+
             <input
-              required
-              placeholder="Judul artikel"
-              value={form.title || ""}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder={editLang === "en" ? "Article title (English)" : "Judul artikel (ID)"}
+              value={editLang === "en" ? form.title_en || "" : form.title || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, title_en: e.target.value }
+                    : { ...form, title: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14.5px] font-semibold"
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
-                required
-                placeholder="Kategori"
-                value={form.category || ""}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                placeholder={editLang === "en" ? "Category (EN)" : "Kategori (ID)"}
+                value={editLang === "en" ? form.category_en || "" : form.category || ""}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, category_en: e.target.value }
+                      : { ...form, category: e.target.value }
+                  )
+                }
                 className="rounded-xl border border-[#D8DCD6] px-3 py-2 text-[13.5px]"
               />
               <input
-                required
-                placeholder="Penulis"
-                value={form.author || ""}
-                onChange={(e) => setForm({ ...form, author: e.target.value })}
+                placeholder={editLang === "en" ? "Author (EN)" : "Penulis (ID)"}
+                value={editLang === "en" ? form.author_en || "" : form.author || ""}
+                onChange={(e) =>
+                  setForm(
+                    editLang === "en"
+                      ? { ...form, author_en: e.target.value }
+                      : { ...form, author: e.target.value }
+                  )
+                }
                 className="rounded-xl border border-[#D8DCD6] px-3 py-2 text-[13.5px]"
               />
               <input
@@ -238,19 +332,35 @@ export default function AdminArtikelPage() {
               />
             </div>
             <textarea
-              required
               rows={2}
-              placeholder="Ringkasan singkat artikel..."
-              value={form.excerpt || ""}
-              onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
+              placeholder={
+                editLang === "en" ? "Short excerpt (English)..." : "Ringkasan singkat artikel (ID)..."
+              }
+              value={editLang === "en" ? form.excerpt_en || "" : form.excerpt || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, excerpt_en: e.target.value }
+                    : { ...form, excerpt: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2 text-[14px]"
             />
             <textarea
-              required
               rows={8}
-              placeholder="Isi artikel lengkap (pisahkan antar paragraf dengan baris kosong)..."
-              value={form.content || ""}
-              onChange={(e) => setForm({ ...form, content: e.target.value })}
+              placeholder={
+                editLang === "en"
+                  ? "Full article content (EN, separate paragraphs with blank lines)..."
+                  : "Isi artikel lengkap (ID, pisahkan antar paragraf dengan baris kosong)..."
+              }
+              value={editLang === "en" ? form.content_en || "" : form.content || ""}
+              onChange={(e) =>
+                setForm(
+                  editLang === "en"
+                    ? { ...form, content_en: e.target.value }
+                    : { ...form, content: e.target.value }
+                )
+              }
               className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px]"
             />
             <div>
@@ -263,17 +373,27 @@ export default function AdminArtikelPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EFECE4]">
               <select
                 value={form.status || "draft"}
-                onChange={(e) => setForm({ ...form, status: e.target.value as "published" | "draft" })}
+                onChange={(e) =>
+                  setForm({ ...form, status: e.target.value as "published" | "draft" })
+                }
                 className="rounded-xl border border-[#D8DCD6] px-3.5 py-2 text-[13px] font-bold"
               >
                 <option value="draft">Simpan sebagai Draft</option>
                 <option value="published">Publikasikan</option>
               </select>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setForm(null)} className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setForm(null)}
+                  className="rounded-xl border border-[#DFDDD3] px-4 py-2 text-[13.5px] font-semibold cursor-pointer"
+                >
                   Batal
                 </button>
-                <button type="submit" disabled={saving} className="rounded-xl bg-[#1B4332] px-6 py-2 text-[13.5px] font-bold text-white cursor-pointer">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="rounded-xl bg-[#1B4332] px-6 py-2 text-[13.5px] font-bold text-white cursor-pointer"
+                >
                   {saving ? "Menyimpan..." : "Simpan Artikel"}
                 </button>
               </div>

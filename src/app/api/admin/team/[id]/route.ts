@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdminApi } from "@/lib/auth";
 import { dbGet, dbRun, logActivity } from "@/lib/db";
+import { syncBilingualPair } from "@/lib/translate";
 import { teamMemberSchema } from "@/lib/validators";
 
 export async function PUT(
@@ -25,33 +26,65 @@ export async function PUT(
     );
   }
 
-  const info = await dbRun(
+  const old = await dbGet<{
+    role: string;
+    role_en: string;
+    division: string;
+    division_en: string;
+    bio: string;
+    bio_en: string;
+  }>("SELECT role, role_en, division, division_en, bio, bio_en FROM team_members WHERE id = ?", [id]);
+  if (!old) {
+    return NextResponse.json({ error: "Pengurus tidak ditemukan." }, { status: 404 });
+  }
+
+  const [roleSync, divSync, bioSync] = await Promise.all([
+    syncBilingualPair({
+      idValue: parsed.data.role,
+      enValue: parsed.data.role_en || "",
+      oldIdValue: old.role,
+      oldEnValue: old.role_en,
+    }),
+    syncBilingualPair({
+      idValue: parsed.data.division,
+      enValue: parsed.data.division_en || "",
+      oldIdValue: old.division,
+      oldEnValue: old.division_en,
+    }),
+    syncBilingualPair({
+      idValue: parsed.data.bio,
+      enValue: parsed.data.bio_en || "",
+      oldIdValue: old.bio,
+      oldEnValue: old.bio_en,
+    }),
+  ]);
+
+  await dbRun(
     `UPDATE team_members
-     SET name = ?, role = ?, division = ?, bio = ?, photo_url = ?, sort_order = ?
+     SET name = ?, role = ?, role_en = ?, division = ?, division_en = ?, bio = ?, bio_en = ?, photo_url = ?, sort_order = ?
      WHERE id = ?`,
     [
       parsed.data.name,
-      parsed.data.role,
-      parsed.data.division,
-      parsed.data.bio,
+      roleSync.id,
+      roleSync.en,
+      divSync.id,
+      divSync.en,
+      bioSync.id,
+      bioSync.en,
       parsed.data.photo_url || "",
       parsed.data.sort_order ?? 0,
       id,
     ]
   );
 
-  if (info.changes === 0) {
-    return NextResponse.json({ error: "Pengurus tidak ditemukan." }, { status: 404 });
-  }
-
   await logActivity(
     { id: auth.admin.id, name: auth.admin.name },
     "UPDATE",
     "Pengurus",
-    `Memperbarui pengurus: ${parsed.data.name}`
+    `Memperbarui pengurus: ${parsed.data.name} (ID & EN)`
   );
   revalidatePath("/tentang");
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, translationOk: roleSync.ok && divSync.ok && bioSync.ok });
 }
 
 export async function DELETE(

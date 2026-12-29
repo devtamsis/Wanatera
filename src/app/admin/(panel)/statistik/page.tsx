@@ -3,11 +3,14 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, Save } from "lucide-react";
 import type { StatisticItem } from "@/lib/types";
+import { AdminLangBar } from "@/components/admin/AdminLangBar";
 
 export default function AdminStatisticsPage() {
   const [items, setItems] = useState<StatisticItem[]>([]);
+  const [editLang, setEditLang] = useState<"id" | "en">("en");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
@@ -19,6 +22,49 @@ export default function AdminStatisticsPage() {
 
   const updateItem = (idx: number, patch: Partial<StatisticItem>) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  };
+
+  const handleAutoTranslate = async () => {
+    if (items.length === 0) return;
+    setTranslating(true);
+    setStatus(null);
+    const from = editLang === "en" ? "id" : "en";
+    const to = editLang;
+    const texts = items.flatMap((it) => [
+      from === "id" ? it.label : it.label_en || it.label,
+      from === "id" ? it.description : it.description_en || it.description,
+    ]);
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to, texts }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus({ type: "err", text: data.error || "Gagal menerjemahkan." });
+      } else {
+        setItems((prev) =>
+          prev.map((it, i) => {
+            const label = data.texts[i * 2] ?? "";
+            const desc = data.texts[i * 2 + 1] ?? "";
+            return to === "en"
+              ? { ...it, label_en: label, description_en: desc }
+              : { ...it, label, description: desc };
+          })
+        );
+        setStatus({
+          type: "ok",
+          text: data.allOk
+            ? `Berhasil menerjemahkan dari ${from.toUpperCase()} ke ${to.toUpperCase()}. Klik Simpan Perubahan untuk menerapkan.`
+            : "Sebagian teks belum dapat diterjemahkan otomatis. Silakan periksa lalu simpan.",
+        });
+      }
+    } catch {
+      setStatus({ type: "err", text: "Koneksi penerjemah gagal." });
+    } finally {
+      setTranslating(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -38,7 +84,10 @@ export default function AdminStatisticsPage() {
         setItems(data.items || items);
         setStatus({
           type: "ok",
-          text: "Statistik berhasil diperbarui dan langsung aktif di halaman Beranda!",
+          text:
+            data.translationOk === false
+              ? "Statistik tersimpan (sebagian terjemahan otomatis gagal, cek tab bahasa lainnya)."
+              : "Statistik berhasil diperbarui untuk versi English & Indonesia!",
         });
       }
     } catch {
@@ -57,14 +106,14 @@ export default function AdminStatisticsPage() {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-7 max-w-5xl">
+    <form onSubmit={handleSave} className="space-y-6 max-w-5xl">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-serif text-3xl font-medium text-[#102A1F]">
             Manajemen Statistik Organisasi
           </h1>
           <p className="mt-1 text-[14.5px] text-[#4E5E56]">
-            Setiap angka otomatis diperbarui pada halaman publik dengan animasi count-up saat digulir.
+            Setiap angka dan teks otomatis sinkron di halaman publik English & Bahasa Indonesia.
           </p>
         </div>
         <button
@@ -76,6 +125,13 @@ export default function AdminStatisticsPage() {
           <span>Simpan Perubahan</span>
         </button>
       </div>
+
+      <AdminLangBar
+        lang={editLang}
+        onChange={setEditLang}
+        onAutoTranslate={handleAutoTranslate}
+        translating={translating}
+      />
 
       {status && (
         <div
@@ -108,13 +164,18 @@ export default function AdminStatisticsPage() {
 
             <div>
               <label className="mb-1 block text-[12.5px] font-semibold text-[#102A1F]">
-                Label Statistik
+                {editLang === "en" ? "Label Statistik (English)" : "Label Statistik (Indonesia)"}
               </label>
               <input
                 type="text"
                 required
-                value={item.label}
-                onChange={(e) => updateItem(idx, { label: e.target.value })}
+                value={editLang === "en" ? item.label_en ?? "" : item.label}
+                onChange={(e) =>
+                  updateItem(
+                    idx,
+                    editLang === "en" ? { label_en: e.target.value } : { label: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2.5 text-[14px] outline-none focus:border-[#1B4332]"
               />
             </div>
@@ -161,12 +222,21 @@ export default function AdminStatisticsPage() {
 
             <div>
               <label className="mb-1 block text-[12.5px] font-semibold text-[#102A1F]">
-                Deskripsi Singkat
+                {editLang === "en"
+                  ? "Deskripsi Singkat (English)"
+                  : "Deskripsi Singkat (Indonesia)"}
               </label>
               <textarea
                 rows={2}
-                value={item.description}
-                onChange={(e) => updateItem(idx, { description: e.target.value })}
+                value={editLang === "en" ? item.description_en ?? "" : item.description}
+                onChange={(e) =>
+                  updateItem(
+                    idx,
+                    editLang === "en"
+                      ? { description_en: e.target.value }
+                      : { description: e.target.value }
+                  )
+                }
                 className="w-full rounded-xl border border-[#D8DCD6] px-3.5 py-2 text-[13.5px] outline-none focus:border-[#1B4332]"
               />
             </div>
