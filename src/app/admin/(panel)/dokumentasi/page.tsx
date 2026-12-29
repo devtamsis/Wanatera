@@ -26,6 +26,7 @@ export default function AdminDokumentasiPage() {
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DocumentationItem | null>(null);
   const [status, setStatus] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = useState("");
 
   const load = () => {
     fetch("/api/admin/documentation")
@@ -84,6 +85,7 @@ export default function AdminDokumentasiPage() {
     if (!form) return;
     setSaving(true);
     setStatus(null);
+    setModalError("");
     const matchedCat = CATEGORIES.find(([id]) => id === form.category);
     const res = await fetch(
       form.id ? `/api/admin/documentation/${form.id}` : "/api/admin/documentation",
@@ -110,8 +112,11 @@ export default function AdminDokumentasiPage() {
     );
     const json = await res.json();
     if (!res.ok) {
-      setStatus({ type: "err", text: json.error || "Gagal menyimpan dokumentasi." });
+      const msg = json.error || "Gagal menyimpan dokumentasi.";
+      setModalError(msg);
+      setStatus({ type: "err", text: msg });
     } else {
+      setModalError("");
       setForm(null);
       setStatus({ type: "ok", text: "Dokumentasi (ID & EN) berhasil disimpan!" });
       load();
@@ -293,6 +298,12 @@ export default function AdminDokumentasiPage() {
               onAutoTranslate={handleAutoTranslate}
               translating={translating}
             />
+
+            {modalError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12.5px] font-medium text-red-700">
+                {modalError}
+              </div>
+            )}
 
             <input
               placeholder={

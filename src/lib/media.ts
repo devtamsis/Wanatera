@@ -66,19 +66,19 @@ export function resolveMediaUrls(
   const driveId = extractGoogleDriveId(trimmed);
   if (driveId || sourceType === "gdrive") {
     if (driveId) {
+      const proxyThumb = `/api/gdrive?id=${encodeURIComponent(driveId)}`;
       if (mediaType === "video") {
         return {
           displayUrl: `https://drive.google.com/file/d/${driveId}/view`,
           embedUrl: `https://drive.google.com/file/d/${driveId}/preview`,
-          thumbnailUrl: `https://drive.google.com/thumbnail?id=${driveId}&sz=w1200`,
+          thumbnailUrl: proxyThumb,
           isIframe: true,
         };
       }
-      const imgUrl = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1600`;
       return {
-        displayUrl: imgUrl,
-        embedUrl: imgUrl,
-        thumbnailUrl: imgUrl,
+        displayUrl: proxyThumb,
+        embedUrl: proxyThumb,
+        thumbnailUrl: proxyThumb,
         isIframe: false,
       };
     }
