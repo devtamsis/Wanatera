@@ -23,7 +23,7 @@
 
 @theme inline {
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-newsreader), "Newsreader", Georgia, Cambria, serif;
+  --font-serif: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --color-canvas: var(--canvas);
   --color-forest: var(--forest);
   --color-forest-deep: var(--forest-deep);
@@ -256,10 +256,10 @@ body {
   position: relative;
   display: inline-block;
   overflow: hidden;
-  line-height: 1.08;
-  height: 1.08em;
-  width: 0.63em;
-  vertical-align: bottom;
+  line-height: 1.06;
+  height: 1.06em;
+  width: 0.6em;
+  vertical-align: middle;
 }
 .odometer-strip {
   position: absolute;
@@ -271,8 +271,8 @@ body {
   will-change: transform;
 }
 .odometer-cell {
-  height: 1.08em;
-  line-height: 1.08;
+  height: 1.06em;
+  line-height: 1.06;
   display: flex;
   align-items: center;
   justify-content: center;

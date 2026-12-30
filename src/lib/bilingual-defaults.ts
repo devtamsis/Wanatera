@@ -20,8 +20,7 @@ export const DEFAULT_HOME_CONTENT_EN_OVERRIDE: Partial<HomeSectionContent> = {
     "Wanatera is a non-profit organization that works hand in hand with smallholder farmers in Indonesia through structured programs — non-commercial activities such as training, mentoring, and capacity building that complement commercial offtake and planting carried out by local farmers.",
   hero_cta_primary_text: "Get to Know Us",
   hero_cta_secondary_text: "Explore Programs",
-  stats_note:
-    "Note: initial statistics are demonstration figures and must be updated with verified actual data via the Admin Dashboard prior to official publication.",
+  stats_note: "",
   about_eyebrow: "INTRODUCTION",
   about_title: "About Wanatani Sejahtera Indonesia (Wanatera)",
   about_paragraphs: [
@@ -30,9 +29,9 @@ export const DEFAULT_HOME_CONTENT_EN_OVERRIDE: Partial<HomeSectionContent> = {
     "Together with its consortium partners, Wanatera has been implementing community empowerment initiatives for forest farmers to restore landscapes and grow rural income.",
   ],
   programs_eyebrow: "PROGRAMS",
-  programs_title: "Five Core Programs for Landscape Restoration & Farmers",
+  programs_title: "Our Programs",
   programs_description:
-    "Five structured programs by Yayasan Wanatani Sejahtera Indonesia (Wanatera) restoring forest areas, strengthening farmer institutions, and growing smallholder incomes.",
+    "Explore our farmer field schools, sustainability forums, stakeholder meetings, and field initiatives across Indonesia.",
   wanatani_eyebrow: "AGROFORESTRY / WANATERA",
   wanatani_title: "Wanatera: Harmony Between Nature and Life.",
   wanatani_paragraphs: [

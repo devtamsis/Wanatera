@@ -74,9 +74,9 @@ export default async function HomePage() {
       />
 
       {/* 2. STATISTIK ORGANISASI — Scroll-Triggered Downward Digit Roller */}
-      <section id="statistik" className="py-18 sm:py-24 bg-[#F2F7F1]">
+      <section id="statistik" className="py-14 sm:py-18 bg-[#F2F7F1]">
         <div className="mx-auto max-w-[1400px] px-4 sm:px-8 xl:px-12">
-          <div className="mb-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#CBE0CF] pb-6">
+          <div className="mb-9 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#CBE0CF] pb-5">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#158051]">
                 {isEn ? "Impact & Reach" : "Dampak & Jangkauan"}
@@ -89,23 +89,23 @@ export default async function HomePage() {
             </div>
             <p className="text-[14px] text-[#3E594D] max-w-md">
               {isEn
-                ? "Numbers roll downward automatically as this section enters your viewport."
-                : "Angka bergerak turun secara otomatis ketika bagian ini digulir ke layar Anda."}
+                ? "Verified institutional milestones across our farmer field school, governance, awards, grants, and partnerships."
+                : "Capaian resmi kami pada sekolah lapang petani, tata kelola, penghargaan, hibah, dan kemitraan."}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {stats.map((stat, idx) => (
               <ScrollReveal key={stat.id} variant="arc-card" delay={(idx % 3) * 95}>
-                <div className="group h-full rounded-[28px] bg-white border border-[#CFE0D2] p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:border-[#158051]/45 hover:shadow-[0_22px_46px_rgba(9,74,45,0.1)]">
+                <div className="group h-full rounded-[28px] bg-white border border-[#CFE0D2] p-6 sm:p-7 xl:p-8 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:border-[#158051]/45 hover:shadow-[0_22px_46px_rgba(9,74,45,0.1)]">
                   <div>
-                    <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center justify-between mb-5">
                       <span className="h-2.5 w-2.5 rounded-full bg-[#6ED31A]" />
                       <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5B7A6C]">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                     </div>
-                    <div className="text-[2.95rem] sm:text-[3.45rem] font-semibold tracking-[-0.03em] leading-none text-[#0D5E3A]">
+                    <div className="min-h-[3.2rem] flex items-center text-[2.25rem] sm:text-[2.6rem] xl:text-[2.95rem] font-bold tracking-[-0.03em] leading-[1.06] text-[#0D5E3A] overflow-hidden">
                       <AnimatedCounter
                         start={stat.start_value}
                         target={stat.value}
@@ -118,7 +118,7 @@ export default async function HomePage() {
                     </h3>
                   </div>
                   {stat.description && (
-                    <p className="mt-3 text-[13.5px] leading-relaxed text-[#466154]">
+                    <p className="mt-2.5 text-[13.5px] leading-relaxed text-[#466154]">
                       {stat.description}
                     </p>
                   )}
@@ -126,48 +126,36 @@ export default async function HomePage() {
               </ScrollReveal>
             ))}
           </div>
-
-          {home.show_stats_note && home.stats_note && (
-            <ScrollReveal delay={260}>
-              <p className="mt-7 text-center text-[12.5px] italic text-[#7B5638] max-w-3xl mx-auto">
-                {home.stats_note}
-              </p>
-            </ScrollReveal>
-          )}
         </div>
       </section>
 
-      {/* 3. TENTANG KAMI — Aperture Photo Reveal + Nested Luminous Emerald Card */}
+      {/* 3. TENTANG KAMI — Unobstructed Real Field Photo + Clean Vision Card */}
       {home.show_about && (
-        <section className="py-12 sm:py-16">
+        <section className="pt-2 pb-14 sm:pt-4 sm:pb-18">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-8 xl:px-12">
             <div className="rounded-[34px] sm:rounded-[44px] bg-white border border-[#CFE0D2] p-6 sm:p-12 lg:p-16 shadow-[0_16px_42px_rgba(9,74,45,0.06)]">
-              <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-                <div className="lg:col-span-6 relative">
+              <div className="grid grid-cols-1 gap-10 lg:gap-12 lg:grid-cols-12 lg:items-start">
+                <div className="lg:col-span-6 space-y-5">
                   <ScrollReveal variant="aperture">
                     <ParallaxFrame
-                      speed={22}
-                      className="aspect-[4/3] rounded-[28px] bg-[#0D5E3A]"
+                      speed={18}
+                      className="aspect-[3/2] rounded-[28px] bg-[#0D5E3A]"
                     >
                       <img
-                        src={home.about_image_main || "/images/field-training.jpg"}
-                        alt={isEn ? "WANATERA field training activity" : "Kegiatan pelatihan lapangan WANATERA"}
+                        src={home.about_image_main || "/images/field-mentoring.jpg"}
+                        alt={isEn ? "WANATERA field mentoring activity" : "Kegiatan pendampingan lapangan WANATERA"}
                         loading="lazy"
-                        className="h-full w-full object-cover object-top"
+                        className="h-full w-full object-cover object-center"
                       />
                     </ParallaxFrame>
                   </ScrollReveal>
 
-                  <ScrollReveal
-                    variant="slide-right"
-                    delay={180}
-                    className="relative sm:absolute sm:bottom-0 sm:right-0 mt-4 sm:mt-0 sm:max-w-[265px] rounded-[26px] sm:rounded-tr-none sm:rounded-bl-none sm:rounded-br-none bg-white pt-4 sm:pl-4"
-                  >
-                    <div className="rounded-[22px] bg-[#0D5E3A] p-5 text-white shadow-md">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#9DE852]">
+                  <ScrollReveal variant="fade-up" delay={140}>
+                    <div className="rounded-[24px] bg-[#0D5E3A] p-6 sm:p-7 text-white shadow-sm">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#9DE852]">
                         {isEn ? "Our Vision" : "Visi Kami"}
                       </p>
-                      <p className="mt-2 text-[13.5px] leading-relaxed text-[#E8F4EC]">
+                      <p className="mt-2.5 text-[14.5px] sm:text-[15px] leading-relaxed text-[#E8F4EC]">
                         {isEn
                           ? "Ensuring a guaranteed harvest purchase through offtake and agroforestry facilitation for farmers, ultimately growing income from the land they manage."
                           : "Memastikan pembelian hasil panen yang terjamin melalui sistem offtake dan fasilitasi agroforestri bagi petani, sehingga meningkatkan pendapatan lahan mereka."}
@@ -176,7 +164,7 @@ export default async function HomePage() {
                   </ScrollReveal>
                 </div>
 
-                <div className="lg:col-span-6 lg:pl-6">
+                <div className="lg:col-span-6 lg:pl-4">
                   <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#158051]">
                     {home.about_eyebrow}
                   </p>
@@ -196,20 +184,20 @@ export default async function HomePage() {
 
                   <ScrollReveal variant="aperture" delay={180}>
                     <div className="mt-8 grid grid-cols-2 gap-4">
-                      <div className="aspect-[16/10] overflow-hidden rounded-[20px]">
+                      <div className="aspect-[3/2] overflow-hidden rounded-[20px]">
                         <img
-                          src={home.about_image_secondary || "/images/field-mentoring.jpg"}
-                          alt={isEn ? "Mentoring smallholder farmers in the field" : "Pendampingan lapangan petani mitra"}
-                          loading="lazy"
-                          className="h-full w-full object-cover object-top hover:scale-105 transition-transform duration-700"
-                        />
-                      </div>
-                      <div className="aspect-[16/10] overflow-hidden rounded-[20px]">
-                        <img
-                          src={home.about_image_tertiary || "/images/field-consortium.jpg"}
+                          src={home.about_image_secondary || "/images/field-consortium.jpg"}
                           alt={isEn ? "WANATERA team with consortium partners" : "Tim WANATERA bersama mitra konsorsium"}
                           loading="lazy"
-                          className="h-full w-full object-cover object-top hover:scale-105 transition-transform duration-700"
+                          className="h-full w-full object-cover object-[center_22%] hover:scale-105 transition-transform duration-700"
+                        />
+                      </div>
+                      <div className="aspect-[3/2] overflow-hidden rounded-[20px]">
+                        <img
+                          src={home.about_image_tertiary || "/images/program-pisagro-gm.jpg"}
+                          alt={isEn ? "WANATERA stakeholder meeting" : "Pertemuan pemangku kepentingan WANATERA"}
+                          loading="lazy"
+                          className="h-full w-full object-cover object-[center_22%] hover:scale-105 transition-transform duration-700"
                         />
                       </div>
                     </div>
@@ -335,23 +323,27 @@ export default async function HomePage() {
             <div className="relative">
               <ScrollReveal variant="aperture">
                 <ParallaxFrame
-                  speed={26}
-                  className="aspect-[16/9] sm:aspect-[21/9] rounded-[34px] bg-[#0D5E3A] shadow-[0_20px_50px_rgba(9,74,45,0.14)]"
+                  speed={20}
+                  className="aspect-[16/10] sm:aspect-[16/9] max-h-[580px] rounded-[34px] bg-[#0D5E3A] shadow-[0_20px_50px_rgba(9,74,45,0.14)]"
                 >
                   <img
                     src={home.wanatani_image || "/images/program-agroforestry.jpg"}
-                    alt="Perkebunan agroforestri multi-strata"
+                    alt={
+                      isEn
+                        ? "Multi-strata cocoa and coffee agroforestry landscape"
+                        : "Lanskap agroforestri kakao dan kopi multi-strata"
+                    }
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-center"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#094A2D]/58 via-transparent to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#094A2D]/45 via-transparent to-transparent" />
                 </ParallaxFrame>
               </ScrollReveal>
 
               <ScrollReveal
                 variant="slide-left"
                 delay={140}
-                className="relative z-10 -mt-10 sm:-mt-28 lg:-mt-36 max-w-xl rounded-[30px] sm:rounded-tl-none sm:rounded-bl-none bg-[#F2F7F1] pt-4 sm:pr-4"
+                className="relative z-10 mt-5 sm:mt-0 sm:-mt-20 max-w-xl rounded-[30px] sm:rounded-tl-none sm:rounded-bl-none bg-[#F2F7F1] pt-3 sm:pt-4 sm:pr-4"
               >
                 <div className="rounded-[24px] bg-gradient-to-br from-[#0D5E3A] to-[#158051] p-7 sm:p-9 text-white shadow-lg">
                   <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#9DE852]">
@@ -378,7 +370,7 @@ export default async function HomePage() {
 
       {/* 6. OUR WORKS — PEMBERDAYAAN PETANI */}
       {home.show_farmer && (
-        <section id="our-works" className="py-20 sm:py-26">
+        <section id="our-works" className="py-18 sm:py-24">
           <div className="mx-auto max-w-[1400px] px-4 sm:px-8 xl:px-12">
             <div className="rounded-[34px] sm:rounded-[44px] bg-[#E3F1E8] border border-[#C6DFCD] p-6 sm:p-12 lg:p-16">
               <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
@@ -436,7 +428,7 @@ export default async function HomePage() {
                         "/images/field-mentoring.jpg",
                         "/images/field-training.jpg",
                         "/images/field-consortium.jpg",
-                        "/images/field-cocoa.jpg",
+                        "/images/program-sbf-2.jpg",
                       ]
                   ).map((imgUrl, idx) => (
                     <ScrollReveal
@@ -454,7 +446,7 @@ export default async function HomePage() {
                               : `Dokumentasi pemberdayaan petani WANATERA ${idx + 1}`
                           }
                           loading="lazy"
-                          className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-105"
+                          className="h-full w-full object-cover object-[center_28%] transition-transform duration-700 hover:scale-105"
                         />
                       </div>
                     </ScrollReveal>

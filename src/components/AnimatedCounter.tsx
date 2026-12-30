@@ -97,24 +97,26 @@ export function AnimatedCounter({
   const formattedFinal = formatNumberID(target);
   const formattedCurrent = formatNumberID(displayValue);
   const chars = formattedCurrent.split("");
+  const cleanSuffix = suffix.trim();
+  const isWordSuffix = cleanSuffix.length >= 2;
 
   // Mechanical downward-rolling strip per digit once activated
   return (
     <span
       ref={containerRef}
-      aria-label={`${formattedFinal}${suffix}`}
-      className={`inline-flex items-baseline tabular-nums ${className}`}
+      aria-label={`${formattedFinal}${isWordSuffix ? ` ${cleanSuffix}` : cleanSuffix}`}
+      className={`inline-flex flex-nowrap items-center whitespace-nowrap tabular-nums leading-none ${className}`}
     >
       <span className="sr-only">
         {formattedFinal}
-        {suffix}
+        {isWordSuffix ? ` ${cleanSuffix}` : cleanSuffix}
       </span>
       <span aria-hidden="true" className="inline-flex items-center">
         {chars.map((ch, idx) => {
           const isDigit = ch >= "0" && ch <= "9";
           if (!isDigit) {
             return (
-              <span key={`sep-${idx}`} className="inline-block">
+              <span key={`sep-${idx}`} className="inline-block leading-none">
                 {ch}
               </span>
             );
@@ -142,7 +144,18 @@ export function AnimatedCounter({
           );
         })}
       </span>
-      <span>{suffix}</span>
+      {cleanSuffix && (
+        <span
+          aria-hidden="true"
+          className={
+            isWordSuffix
+              ? "ml-2 inline-block text-[0.44em] font-bold uppercase tracking-[0.06em] leading-none text-[#158051] translate-y-[0.06em]"
+              : "ml-0.5 inline-block text-[0.8em] font-semibold leading-none"
+          }
+        >
+          {cleanSuffix}
+        </span>
+      )}
     </span>
   );
 }

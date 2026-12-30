@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Newsreader } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getSiteSettings } from "@/lib/content";
 import { getLocale } from "@/lib/i18n-server";
@@ -8,14 +8,6 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-jakarta",
-  display: "swap",
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -58,7 +50,7 @@ export default async function RootLayout({
 }>) {
   const lang = await getLocale();
   return (
-    <html lang={lang} className={`${jakarta.variable} ${newsreader.variable}`}>
+    <html lang={lang} className={jakarta.variable}>
       <body className="antialiased bg-[var(--canvas)] text-[var(--ink)]">
         {children}
       </body>
