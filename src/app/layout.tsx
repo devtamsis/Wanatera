@@ -14,9 +14,16 @@ const jakarta = Plus_Jakarta_Sans({
 export async function generateMetadata(): Promise<Metadata> {
   const lang = await getLocale();
   const settings = await getSiteSettings(lang);
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:8080";
+  const rawBase = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+  const baseUrl =
+    rawBase && !rawBase.includes("vercel.app") && !rawBase.includes("localhost")
+      ? rawBase.replace(/\/+$/, "")
+      : "https://www.wanatera.org";
   return {
     metadataBase: new URL(baseUrl),
+    alternates: {
+      canonical: "./",
+    },
     title: {
       default: settings.meta_title,
       template: `%s | ${settings.site_short_name} — ${settings.site_name}`,

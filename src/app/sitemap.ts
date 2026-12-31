@@ -4,7 +4,11 @@ import { getArticles, getPrograms } from "@/lib/content";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://wanatera.id";
+  const rawBase = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+  const baseUrl =
+    rawBase && !rawBase.includes("vercel.app") && !rawBase.includes("localhost")
+      ? rawBase.replace(/\/+$/, "")
+      : "https://www.wanatera.org";
   const staticRoutes = [
     "",
     "/tentang",
